@@ -127,7 +127,11 @@ function zeigeVerbindung() {
     $("display-text").textContent = t("pille.keine_verbindung");
   } else if (geraet?.online) {
     pille.classList.add("online");
-    $("display-text").textContent = t(nacht?.aktiv ? "pille.schlaeft" : "pille.online");
+    const text = t(nacht?.aktiv || geraet.strom === "akku" ? "pille.schlaeft" : "pille.online");
+    $("display-text").textContent =
+      geraet.strom === "akku" && typeof geraet.akku_prozent === "number"
+        ? t("pille.mit_akku", { text, prozent: geraet.akku_prozent })
+        : text;
   } else {
     $("display-text").textContent = t("pille.offline");
   }
@@ -193,6 +197,22 @@ function nachtSenden() {
   if (!sende({ typ: "nacht_setzen", an, von, bis, zeitzone: nacht.zeitzone })) zeigeNacht(true);
 }
 
+// Grenze wie im Hub (AKKU_WARNUNG)
+const AKKU_WARNUNG = 20;
+
+function zeigeStrom() {
+  const el = $("strom-text");
+  const hinweisAkku = $("akku-hinweis");
+  const amAkku = geraet?.online && geraet.strom === "akku";
+  const prozent = geraet?.akku_prozent;
+  if (!geraet?.strom) el.textContent = "";
+  else if (geraet.strom === "usb") el.textContent = t("strom.usb");
+  else el.textContent = typeof prozent === "number" ? t("strom.akku", { prozent }) : t("strom.akku_unbekannt");
+  const schwach = amAkku && typeof prozent === "number" && prozent <= AKKU_WARNUNG;
+  hinweisAkku.hidden = !schwach;
+  if (schwach) hinweisAkku.textContent = t("hinweis.akku_schwach", { prozent });
+}
+
 function zeigeFirmware() {
   const el = $("firmware-text");
   const aktuell = geraet?.firmware ?? null;
@@ -238,6 +258,7 @@ function allesNeuZeigen() {
   zeigeVerbindung();
   zeigePush();
   zeigeFirmware();
+  zeigeStrom();
   zeigeSprachen();
   if (anfrage) {
     zeigeRest();
@@ -576,6 +597,7 @@ function empfange(text) {
       geraet = n;
       zeigeVerbindung();
       zeigeFirmware();
+      zeigeStrom();
       break;
     case "nacht":
       nacht = n;

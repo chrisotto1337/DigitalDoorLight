@@ -590,6 +590,28 @@ async function main() {
     assert.match((await appA.warte("push_ergebnis")).grund, /nicht angemeldet/);
   });
 
+  await test("schwacher Akku: einmal Push, nach Laden wieder", async () => {
+    const melde = (strom, akku_prozent) =>
+      display.senden({ typ: "geraet", strom, akku_prozent, firmware: "abc1234+lokal" });
+    appA.leeren();
+    melde("akku", 45);
+    const g = await appA.warte("geraet", 5000, (n) => n.akku_prozent === 45);
+    assert.equal(g.strom, "akku");
+    await assert.rejects(pushErwarten("/abo/handy", 800), /kein Push/);
+    melde("akku", 19);
+    const daten = pushLesen(await pushErwarten("/abo/handy"), handy);
+    assert.deepEqual(daten, { art: "akku", prozent: 19 });
+    melde("akku", 12);
+    await appA.warte("geraet", 5000, (n) => n.akku_prozent === 12);
+    await assert.rejects(pushErwarten("/abo/handy", 800), /kein Push/, "nur einmal warnen");
+    melde("usb", null);
+    await appA.warte("geraet", 5000, (n) => n.strom === "usb");
+    melde("akku", 18);
+    assert.equal(pushLesen(await pushErwarten("/abo/handy"), handy).art, "akku", "nach dem Laden wieder");
+    melde("usb", null);
+    await appA.warte("geraet", 5000, (n) => n.strom === "usb" && n.akku_prozent === null);
+  });
+
   await test("abgemeldetes Geraet bekommt keinen Push", async () => {
     appA.leeren();
     appA.senden({ typ: "push_abmelden", endpoint: handy.json.endpoint });

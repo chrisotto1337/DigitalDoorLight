@@ -71,6 +71,8 @@ const REFERENZ = {
   "mitteilung.verpasst_text_ohne_zeit": "Jemand wollte rein.",
   "mitteilung.test_text": "Test-Mitteilung. So kommt eine Anfrage an.",
   "mitteilung.sonstiges": "Neues von der Tür",
+  "mitteilung.akku_titel": "Akku fast leer",
+  "mitteilung.akku_text": "Das Display hat noch {prozent} %. Bitte ans Netzteil hängen.",
 };
 
 async function sprachLaden() {
@@ -140,6 +142,14 @@ async function mitteilungZeigen(d) {
         silent: false,
         body: t("mitteilung.test_text"),
         tag: "test",
+      });
+
+    case "akku":
+      return self.registration.showNotification(t("mitteilung.akku_titel"), {
+        ...basis,
+        silent: false,
+        body: t("mitteilung.akku_text", { prozent: d.prozent ?? "?" }),
+        tag: "akku",
       });
 
     default:

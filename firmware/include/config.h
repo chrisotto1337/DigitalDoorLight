@@ -59,10 +59,20 @@ constexpr uint32_t OTA_RETRY_MS = 30UL * 60 * 1000;
 constexpr uint32_t OTA_VERIFY_TIMEOUT_MS = 5UL * 60 * 1000;
 constexpr uint8_t OTA_MAX_FAILURES = 3;
 
+// ---------- Akku ----------
+
+// Ab dieser Spannung an GPIO4 (nach Teiler) haengt das Board am Netzteil. Mit
+// USB liegen dort etwa 5 V an, ein voller Akku hat 4,2 V.
+constexpr uint16_t USB_DETECT_MV = 4500;
+constexpr uint32_t MEASURE_INTERVAL_MS = 5000;
+// Am Akku: so oft hoechstens den Ladestand an den Hub melden
+constexpr uint32_t BATTERY_REPORT_MS = 60000;
+
 // ---------- Powerbank ----------
 
 // Viele Powerbanks schalten ab, wenn wenig Strom fliesst. Das Board zieht
 // deshalb in diesem Takt kurz mehr Strom. Am Netzteil unnoetig: false.
+// Am eigenen Akku des Boards setzt der Puls von selbst aus.
 constexpr bool KEEPALIVE_ENABLED = true;
 // Schaltet die Powerbank trotzdem ab: Takt verkuerzen oder Puls verlaengern.
 constexpr uint32_t KEEPALIVE_INTERVAL_MS = 10000;

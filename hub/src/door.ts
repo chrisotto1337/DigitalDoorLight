@@ -37,6 +37,12 @@ const VERPASST_TTL_S = 6 * 60 * 60;
 // Gleiches Thema: eine noch nicht zugestellte Anfrage wird durch "verpasst" ersetzt.
 const PUSH_THEMA = "anfrage";
 
+// Unter diesem Ladestand meldet der Hub einmal per Push. Erst ueber
+// AKKU_ENTWARNUNG oder am Netzteil wird wieder gewarnt.
+const AKKU_WARNUNG = 20;
+const AKKU_ENTWARNUNG = 30;
+const AKKU_TTL_S = 6 * 60 * 60;
+
 const NACHT_SPEICHER = "nacht";
 const SPRACHE_SPEICHER = "sprache";
 const SPRACHE_STANDARD = "de";
@@ -52,6 +58,8 @@ interface Zustand {
     akku_prozent: number | null;
     // Fehlt in Zustaenden von vor M7
     firmware?: string | null;
+    // Schwacher Akku ist gemeldet, bis wieder Netzteil oder genug Ladung da ist (M8)
+    akku_gewarnt?: boolean;
   };
 }
 
@@ -265,8 +273,17 @@ export class Door extends DurableObject<Env> {
         this.zustand.geraet.strom = n.strom;
         this.zustand.geraet.akku_prozent = n.akku_prozent;
         this.zustand.geraet.firmware = n.firmware;
+        const warnen = this.akkuPruefen();
         await this.speichern();
         this.anRolle("app", this.geraetNachricht());
+        if (warnen) {
+          this.hintergrund(
+            this.pushAnAlle(
+              { art: "akku", prozent: n.akku_prozent },
+              { ttlS: AKKU_TTL_S, dringend: false, thema: "akku" },
+            ),
+          );
+        }
         return;
       }
 
@@ -416,6 +433,20 @@ export class Door extends DurableObject<Env> {
   private fristMs(): number {
     const sekunden = Number(this.env.ANFRAGE_FRIST_S);
     return (Number.isFinite(sekunden) && sekunden > 0 ? sekunden : STANDARD_FRIST_S) * 1000;
+  }
+
+  // true: jetzt einmal vor schwachem Akku warnen
+  private akkuPruefen(): boolean {
+    const g = this.zustand.geraet;
+    if (g.strom !== "akku" || g.akku_prozent === null || g.akku_prozent >= AKKU_ENTWARNUNG) {
+      g.akku_gewarnt = false;
+      return false;
+    }
+    if (g.akku_prozent <= AKKU_WARNUNG && !g.akku_gewarnt) {
+      g.akku_gewarnt = true;
+      return true;
+    }
+    return false;
   }
 
   // ---------- Push ----------

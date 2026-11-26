@@ -103,7 +103,8 @@ Damit eine Anfrage auch bei geschlossener App ankommt:
 
 Jedes Gerät meldet sich einzeln an, am PC genauso über den Browser. Eine Anfrage meldet
 sich mit "Anfrage an der Tür", bleibt sie unbeantwortet, wird daraus "Verpasste Anfrage".
-Ein eigener Ton geht mit Web Push nicht, es kommt der Standardton von iOS.
+Ein eigener Ton geht mit Web Push nicht, es kommt der Standardton von iOS. Läuft das
+Display am Akku und fällt auf 20 %, kommt einmal "Akku fast leer".
 
 Kommt nichts an: In den iPhone-Einstellungen unter Mitteilungen, Türampel prüfen, ob
 Mitteilungen erlaubt sind und der Fokus-Modus sie durchlässt. Fehlermeldungen des

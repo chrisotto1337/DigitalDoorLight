@@ -9,6 +9,7 @@
 #include "hub_client.h"
 #include "ota.h"
 #include "panel.h"
+#include "power.h"
 #include "texts.h"
 #include "ui.h"
 
@@ -53,6 +54,10 @@ uint8_t shiftStep = 0;
 uint32_t lastShiftMs = 0;
 
 bool updating = false;
+
+uint32_t lastBatteryReportMs = 0;
+bool batteryReportPending = false;
+bool wasOnBattery = false;
 
 ui::Screen screenForColor(const char *color) {
     if (strcmp(color, "gelb") == 0) {
@@ -127,8 +132,9 @@ void updatePanel() {
     if (overlay != Overlay::None) {
         keepAwake();
     }
-    const bool dark =
-        nightActive && static_cast<int32_t>(awakeUntilMs - millis()) <= 0;
+    // Am Akku bleibt das Display auch tagsueber dunkel, bis jemand tippt.
+    const bool dark = (nightActive || power::onBattery()) &&
+                      static_cast<int32_t>(awakeUntilMs - millis()) <= 0;
     if (panel::isOn() == dark) {
         panel::setOn(!dark);
     }
@@ -171,9 +177,12 @@ void startUpdate() {
 void sendDeviceInfo() {
     JsonDocument message;
     message["typ"] = "geraet";
-    // Bis M8 haengt das Display immer am USB-Netzteil.
-    message["strom"] = "usb";
-    message["akku_prozent"] = nullptr;
+    message["strom"] = power::onBattery() ? "akku" : "usb";
+    if (power::percent() >= 0) {
+        message["akku_prozent"] = power::percent();
+    } else {
+        message["akku_prozent"] = nullptr;
+    }
     message["firmware"] = ota::version();
     hub::send(message);
 }
@@ -328,17 +337,38 @@ void updateOverlay() {
 void begin() {
     texts::begin();
     ui::init(onTap);
+    power::begin();
     access = credentials::load();
     hub::begin(access, onMessage, onConnection);
+    wasOnBattery = power::onBattery();
+    if (wasOnBattery) {
+        hub::setPowerSave(true);
+    }
 }
 
 void loop() {
     hub::loop();
     updateConnectingDetail();
     updateOverlay();
+    if (power::loop()) {
+        if (power::onBattery() != wasOnBattery) {
+            wasOnBattery = power::onBattery();
+            hub::setPowerSave(wasOnBattery);
+            // Wechsel sofort melden, den Ladestand hoechstens einmal pro Minute
+            lastBatteryReportMs = millis() - config::BATTERY_REPORT_MS;
+        }
+        batteryReportPending = true;
+    }
+    if (batteryReportPending && hub::connected() &&
+        millis() - lastBatteryReportMs >= config::BATTERY_REPORT_MS) {
+        batteryReportPending = false;
+        lastBatteryReportMs = millis();
+        sendDeviceInfo();
+    }
     updatePanel();
     updateShift();
-    if (overlay == Overlay::None && hub::connected() && ota::due()) {
+    // Kein Update am Akku: geht der Strom mitten im Schreiben aus, hilft nur der Rueckfall.
+    if (overlay == Overlay::None && hub::connected() && !power::onBattery() && ota::due()) {
         startUpdate();
     }
 }

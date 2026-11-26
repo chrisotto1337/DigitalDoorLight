@@ -1,7 +1,6 @@
 {
   "app.name": "Door Light",
   "app.beschreibung": "Controls the light at your door and answers requests.",
-
   "einrichtung.text": "Enter the app key once. It is stored on this device only.",
   "einrichtung.feld": "App key",
   "einrichtung.verbinden": "Connect",
@@ -9,23 +8,19 @@
   "einrichtung.falsch": "The key is not correct.",
   "einrichtung.offline": "The hub cannot be reached right now.",
   "einrichtung.veraltet": "The app key is no longer valid. Please enter it again.",
-
   "pille.verbinde": "Connecting",
   "pille.keine_verbindung": "No connection",
   "pille.online": "Display online",
   "pille.schlaeft": "Display asleep",
   "pille.offline": "Display offline",
-
   "hinweis.verbindung": "No connection to the hub. Reconnecting.",
   "hinweis.ton": "Tap or click anywhere once so the sound can play when someone asks.",
-
   "farbe.gruen": "Free",
   "farbe.gruen.info": "Come in without asking",
   "farbe.gelb": "Please ask",
   "farbe.gelb.info": "Requests come to this device",
   "farbe.rot": "Do not disturb",
   "farbe.rot.info": "Requests still possible",
-
   "status.ueberschrift": "At the door right now",
   "status.unbekannt": "Unknown",
   "status.warte": "Waiting for the hub",
@@ -33,15 +28,12 @@
   "status.seit": "For {zeit}",
   "status.frei_um": "{text}, free at {uhrzeit}",
   "status.setzen": "Set status",
-
   "zeit.unter_minute": "less than 1 min",
   "zeit.min": "{min} min",
   "zeit.std": "{std} h",
   "zeit.std_min": "{std} h {min} min",
-
   "dauer.titel": "Back to Free automatically",
   "dauer.aus": "Off",
-
   "einstellungen.titel": "Settings",
   "einstellungen.sprache": "App language",
   "einstellungen.display_sprache": "Display language",
@@ -52,7 +44,6 @@
   "einstellungen.schluessel": "App key",
   "einstellungen.aendern": "Change",
   "einstellungen.firmware": "Firmware",
-
   "push.titel": "Notify on request",
   "push.einschalten": "Turn on",
   "push.ausschalten": "Turn off",
@@ -77,7 +68,6 @@
   "push.test_kommt_ios": "Arrives in {s} seconds. Lock the iPhone now.",
   "push.test_raus": "Test notification sent",
   "push.test_fehler": "Test failed: {grund}",
-
   "mitteilung.anfrage_titel": "Someone at the door",
   "mitteilung.anfrage_text": "Someone would like to come in. Tap to answer.",
   "mitteilung.verpasst_titel": "Missed request",
@@ -85,7 +75,6 @@
   "mitteilung.verpasst_text_ohne_zeit": "Someone wanted to come in.",
   "mitteilung.test_text": "Test notification. This is how a request arrives.",
   "mitteilung.sonstiges": "News from the door",
-
   "nacht.titel": "Quiet hours on the display",
   "nacht.von": "from",
   "nacht.bis": "to",
@@ -95,12 +84,10 @@
   "nacht.zeitzone": "Times in {zeitzone}.",
   "nacht.waehlen": "Please choose from and to",
   "nacht.gleich": "From and to must differ",
-
   "firmware.unbekannt": "unknown",
   "firmware.aktuell": "{version}, up to date",
   "firmware.eigener_build": "{version}, own build",
   "firmware.update_folgt": "{version}, update to {neu} pending",
-
   "anfrage.pille": "Someone at the door",
   "anfrage.titel": "Someone would like to come in",
   "anfrage.status": "Status is {farbe}",
@@ -112,7 +99,14 @@
   "anfrage.nein_gesendet": "You declined",
   "anfrage.abgelaufen": "Request expired without an answer",
   "anfrage.abgebrochen": "Request at the door cancelled",
-
   "fehler.keine_verbindung": "No connection to the hub",
-  "fehler.hub": "Hub: {grund}"
+  "fehler.hub": "Hub: {grund}",
+  "pille.mit_akku": "{text}, battery {prozent} %",
+  "hinweis.akku_schwach": "The display's battery is almost empty ({prozent} %). Please connect the power supply.",
+  "einstellungen.strom": "Power",
+  "strom.usb": "Power supply",
+  "strom.akku": "Battery {prozent} %",
+  "strom.akku_unbekannt": "Battery",
+  "mitteilung.akku_titel": "Battery low",
+  "mitteilung.akku_text": "The display has {prozent} % left. Please connect the power supply."
 }

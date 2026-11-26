@@ -8,7 +8,8 @@ the display to ask whether they may come in, and you answer yes or no in the app
 
 ## Status
 
-Milestones 1 to 7 are done and tested on the device. App and display speak German and
+Milestones 1 to 7 are done and tested on the device. Milestone 8, the battery as
+backup, is built, the test with a battery is pending. App and display speak German and
 English, more languages can be added (see "Languages").
 
 - Hub and app: https://tuerampel-hub.chris-otto.workers.dev, test page at `/test`.
@@ -31,13 +32,16 @@ and do not disturb without a connection.
 | M5 | Requests while the app is open | done |
 | M6 | Push notifications | done |
 | M7 | Permanent operation at the door | done |
-| M8 | Battery as backup | open |
+| M8 | Battery as backup | built, test pending |
 | Extra | German and English in app and display | built, test pending |
 
 ## Hardware
 
 - LILYGO T-Display S3 AMOLED, 1.91 inch, 240 x 536 pixels, touch version
 - USB-C cable that carries data
+- Optional, for M8: LiPo battery 3.7 V with a JST plug, 1.25 mm pitch, 2 pins. Check
+  the polarity against the marking on the board before plugging it in, the plugs are
+  not standardised. 1000 mAh or more.
 
 ## Flashing the firmware
 
@@ -84,6 +88,21 @@ does not replace such a firmware by itself until a clean version is flashed by c
   stays dark. If the new firmware cannot reach the hub within 5 minutes, the board
   goes back to the old one. After three failures it skips that version.
 - Display texts come in the language set in the app.
+- On battery (USB unplugged, power cut) the display stays dark during the day too, a
+  tap wakes it for 10 seconds. Wi-Fi saves power, the power bank pulse and updates
+  pause. The app shows the charge level. Below 20 % the hub sends a push notification,
+  once until the board is back on power or above 30 %. Back on USB, everything returns
+  to normal and the battery charges.
+
+### Battery runtime
+
+With Wi-Fi on, the manufacturer gives 90 to over 230 mA. Power saving and the dark
+display lower that, by how much only a measurement shows. As a rough estimate, a
+1000 mAh battery lasts several hours up to about a day. The battery is a backup for
+power cuts and moving the board, not a replacement for the power supply.
+
+The board recognises USB by the voltage at GPIO4: with USB it is about 5 V, on battery
+at most 4.2 V. It can only measure the charge level without USB.
 
 ## Languages
 
@@ -125,6 +144,10 @@ plural. `npm test` in the `hub` folder checks that nothing is missing.
   `secrets.h`. Flash once by cable.
 - **New Wi-Fi or new key:** Update `secrets.h` and flash once by cable, the board then
   overwrites the stored values.
+- **Battery level looks wrong:** The level comes from the voltage and drops under
+  load. The serial monitor shows the measured voltage in lines starting with "[strom]".
+  The curve is in `firmware/src/power.cpp`, the USB threshold `USB_DETECT_MV` in
+  `config.h`.
 - **Update does not arrive:** In the app, Settings, "Firmware" shows which version
   runs and which one the hub offers. The serial monitor shows lines starting with
   "[ota]".
@@ -145,6 +168,7 @@ firmware/
   src/ota.cpp           Update over Wi-Fi with fallback to the old firmware
   src/panel.cpp         Display on, off, brightness
   src/keepalive.cpp     Current pulse that keeps a power bank awake
+  src/power.cpp         Power supply: USB or battery, charge level
   src/texts.cpp         Display texts per language
   src/ui.cpp, ui.h      The screens
   src/fonts/            Generated fonts and icons

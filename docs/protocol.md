@@ -46,7 +46,7 @@ milliseconds since 1970 (Unix time). Colours are `gruen` (green), `gelb` (yellow
 | --- | --- | --- |
 | `anfrage` (request) | none | Starts a request. On green the hub refuses. If one is already running, the display receives the same one again. |
 | `abbruch` (cancel) | `id` | Cancels the running request. |
-| `geraet` (device) | `strom` (power: `usb` or `akku` for battery), `akku_prozent` (0 to 100 or `null`), `firmware` (version or `null`) | Reports power supply and firmware, after every connect. |
+| `geraet` (device) | `strom` (power: `usb` or `akku` for battery), `akku_prozent` (0 to 100 or `null`), `firmware` (version or `null`) | Reports power supply and firmware, after every connect, on every change of power source and on battery at most once a minute when the level drops. |
 
 ## From the hub to display and app
 
@@ -90,6 +90,7 @@ Mozilla and Microsoft are accepted.
 | new request | `{"art":"anfrage","id","start","frist"}` | `high` | until the deadline |
 | deadline passed | `{"art":"verpasst","id","start"}` | `normal` | 6 hours |
 | test | `{"art":"test"}` | `high` | 60 seconds |
+| battery at or below 20 % | `{"art":"akku","prozent"}` | `normal` | 6 hours |
 
 Request and missed request share the topic `anfrage`. If the request has not been
 delivered when it expires, the push service replaces it with the missed one. If the

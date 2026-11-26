@@ -42,6 +42,7 @@
     </header>
 
     <p id="verbindung-hinweis" class="hinweis" role="status" hidden data-t="hinweis.verbindung">Keine Verbindung zum Hub. Ich verbinde neu.</p>
+    <p id="akku-hinweis" class="hinweis" role="status" hidden></p>
     <p id="ton-hinweis" class="kleintext" hidden data-t="hinweis.ton">Damit der Ton bei einer Anfrage spielt, einmal irgendwo tippen oder klicken.</p>
 
     <!-- Erscheint, solange auf diesem Gerät keine Mitteilungen eingeschaltet sind -->
@@ -134,6 +135,10 @@
         <label><span data-t="nacht.bis">bis</span> <input id="nacht-bis" type="time" required></label>
       </div>
       <p id="nacht-info" class="kleintext"></p>
+      <div class="einstellung">
+        <span data-t="einstellungen.strom">Stromversorgung</span>
+        <span id="strom-text" class="kleintext rechts"></span>
+      </div>
       <div class="einstellung">
         <span data-t="einstellungen.firmware">Firmware</span>
         <span id="firmware-text" class="kleintext rechts">unbekannt</span>

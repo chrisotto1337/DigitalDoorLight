@@ -42,7 +42,7 @@ seit 1970 (Unix-Zeit), Farben sind `gruen`, `gelb` oder `rot`.
 | --- | --- | --- |
 | `anfrage` | keine | Startet eine Anfrage. Bei Grün lehnt der Hub ab. Läuft schon eine, bekommt das Display dieselbe noch einmal. |
 | `abbruch` | `id` | Bricht die laufende Anfrage ab. |
-| `geraet` | `strom` (`usb` oder `akku`), `akku_prozent` (0 bis 100 oder `null`), `firmware` (Version oder `null`) | Meldet Stromversorgung und Firmware, nach jedem Verbindungsaufbau. |
+| `geraet` | `strom` (`usb` oder `akku`), `akku_prozent` (0 bis 100 oder `null`), `firmware` (Version oder `null`) | Meldet Stromversorgung und Firmware, nach jedem Verbindungsaufbau, bei jedem Wechsel der Stromquelle und am Akku höchstens einmal pro Minute, wenn der Ladestand sinkt. |
 
 ## Vom Hub an Display und App
 
@@ -86,6 +86,7 @@ Google, Mozilla und Microsoft.
 | neue Anfrage | `{"art":"anfrage","id","start","frist"}` | `high` | bis zur Frist |
 | Frist abgelaufen | `{"art":"verpasst","id","start"}` | `normal` | 6 Stunden |
 | Test | `{"art":"test"}` | `high` | 60 Sekunden |
+| Akku bei 20 % oder weniger | `{"art":"akku","prozent"}` | `normal` | 6 Stunden |
 
 Anfrage und verpasste Anfrage tragen das Thema `anfrage`. Ist die Anfrage noch nicht
 zugestellt, wenn sie verfällt, ersetzt der Push-Dienst sie durch die verpasste.

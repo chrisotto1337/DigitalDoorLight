@@ -102,7 +102,8 @@ So that a request arrives even when the app is closed:
 
 Each device registers on its own, a PC does the same through the browser. A request
 shows up as "Someone at the door". If nobody answers, it turns into "Missed request".
-Web Push cannot use a custom sound, iOS plays its default sound.
+Web Push cannot use a custom sound, iOS plays its default sound. If the display runs
+on battery and drops to 20 %, "Battery low" arrives once.
 
 Nothing arrives? In the iPhone Settings under Notifications, Türampel, check that
 notifications are allowed and that Focus lets them through. Errors from the push

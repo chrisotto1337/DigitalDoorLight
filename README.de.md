@@ -8,7 +8,8 @@ anfragen, ob er rein darf.
 
 ## Stand
 
-Meilenstein 1 bis 7 sind erledigt und am Gerät getestet. App und Display sprechen
+Meilenstein 1 bis 7 sind erledigt und am Gerät getestet. Meilenstein 8, der Akku als
+Puffer, ist gebaut, der Test mit Akku steht aus. App und Display sprechen
 Deutsch und Englisch, weitere Sprachen lassen sich ergänzen (siehe "Sprachen").
 
 - Hub und App: https://tuerampel-hub.chris-otto.workers.dev, Testseite unter `/test`.
@@ -35,13 +36,16 @@ ohne Verbindung.
 | M5 | Anfrage bei offener App | erledigt |
 | M6 | Push-Mitteilung | erledigt |
 | M7 | Dauerbetrieb an der Tür | erledigt |
-| M8 | Akku als Puffer | offen |
+| M8 | Akku als Puffer | gebaut, Test offen |
 | Zusatz | Deutsch und Englisch in App und Display | gebaut, Test offen |
 
 ## Hardware
 
 - LILYGO T-Display S3 AMOLED, 1,91 Zoll, 240 x 536 Pixel, Touch-Version
 - USB-C-Kabel mit Datenleitung
+- Optional für M8: LiPo-Akku 3,7 V mit JST-Stecker, 1,25 mm Raster, 2 Pole. Vor dem
+  Einstecken die Polung mit der Beschriftung auf der Platine vergleichen, die Stecker
+  sind nicht einheitlich belegt. 1000 mAh oder mehr.
 
 ## Firmware aufspielen
 
@@ -87,10 +91,25 @@ eine saubere Fassung per Kabel draufkommt.
 - Gegen Einbrennen wandert der Inhalt alle 2 Minuten um 4 Pixel.
 - Für den Betrieb an einer Powerbank zieht das Board alle 10 Sekunden für 1 Sekunde
   mehr Strom, damit sie nicht abschaltet. Unsichtbar, auch nachts.
+- Am Akku (USB abgezogen, Stromausfall) bleibt das Display auch tagsüber dunkel, ein
+  Tipp weckt es für 10 Sekunden. Das WLAN spart Strom, Powerbank-Puls und Updates
+  pausieren. Die App zeigt den Ladestand. Unter 20 % schickt der Hub eine
+  Push-Mitteilung, einmal, bis das Board wieder am Netz oder über 30 % ist. Zurück am
+  USB läuft alles wie vorher, und der Akku lädt.
 - Bietet der Hub eine neue Firmware an, lädt das Display sie, sobald keine Anfrage
   läuft, und startet neu. Am Tag zeigt es dabei "Update" mit Fortschritt, nachts
   bleibt es dunkel. Erreicht die neue Firmware den Hub nicht binnen 5 Minuten, kehrt
   das Board zur alten zurück. Nach drei Fehlschlägen lässt es diese Version aus.
+
+### Laufzeit am Akku
+
+Mit WLAN nennt der Hersteller 90 bis über 230 mA. Stromsparen und dunkles Display
+senken das, wie weit, zeigt erst eine Messung. Grob geschätzt hält ein Akku mit
+1000 mAh einige Stunden bis etwa einen Tag. Der Akku ist ein Puffer für Stromausfall
+und Umstecken, kein Ersatz für das Netzteil.
+
+USB erkennt das Board an der Spannung an GPIO4: mit USB etwa 5 V, am Akku höchstens
+4,2 V. Den Ladestand kann es nur ohne USB messen.
 
 ## Sprachen
 
@@ -135,6 +154,9 @@ oder ñ müssen sie mit `firmware/tools/make_fonts.sh` neu erzeugt werden.
   bekommen. Einmal per Kabel aufspielen.
 - **Neues WLAN oder neuer Schlüssel:** `secrets.h` anpassen und einmal per Kabel
   aufspielen, das Board überschreibt dann die gespeicherten Werte.
+- **Ladestand wirkt falsch:** Er kommt aus der Spannung und sinkt unter Last. Der
+  serielle Monitor zeigt die gemessene Spannung in Zeilen mit "[strom]". Die Kurve
+  steht in `firmware/src/power.cpp`, die USB-Schwelle `USB_DETECT_MV` in `config.h`.
 - **Update kommt nicht an:** In der App unter Einstellungen zeigt "Firmware", welche
   Version läuft und welche der Hub anbietet. Der serielle Monitor zeigt Zeilen mit
   "[ota]".
@@ -155,6 +177,7 @@ firmware/
   src/ota.cpp           Update über WLAN mit Rückfall auf die alte Firmware
   src/panel.cpp         Display an, aus, Helligkeit
   src/keepalive.cpp     Strompuls, der eine Powerbank wach hält
+  src/power.cpp         Stromversorgung: Netzteil oder Akku, Ladestand
   src/texts.cpp         Texte am Display, je Sprache
   src/ui.cpp, ui.h      Die Screens
   src/fonts/            Erzeugte Schriften und Icons

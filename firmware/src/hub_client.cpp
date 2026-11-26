@@ -153,6 +153,11 @@ bool wifiConnected() {
     return WiFi.status() == WL_CONNECTED;
 }
 
+void setPowerSave(bool on) {
+    WiFi.setSleep(on);
+    Serial.printf("[wlan] Stromsparen %s\n", on ? "an" : "aus");
+}
+
 bool connected() {
     return isConnected;
 }

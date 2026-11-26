@@ -22,6 +22,9 @@ void loop();
 bool wifiConnected();
 bool connected();
 
+// Stromsparen des WLAN: am Akku an, am Netzteil aus (schnellere Antworten).
+void setPowerSave(bool on);
+
 // Schickt eine Nachricht an den Hub. false, wenn keine Verbindung besteht.
 bool send(const JsonDocument &message);
 

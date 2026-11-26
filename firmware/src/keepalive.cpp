@@ -5,6 +5,7 @@
 #include <WiFiUdp.h>
 
 #include "config.h"
+#include "power.h"
 
 namespace keepalive {
 
@@ -42,7 +43,10 @@ void pulse() {
 void task(void *) {
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(config::KEEPALIVE_INTERVAL_MS - config::KEEPALIVE_PULSE_MS));
-        pulse();
+        // Am Akku des Boards gibt es nichts wach zu halten, der Puls kostet nur Strom.
+        if (!power::onBattery()) {
+            pulse();
+        }
     }
 }
 

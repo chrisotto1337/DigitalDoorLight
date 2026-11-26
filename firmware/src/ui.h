@@ -1,5 +1,7 @@
 #pragma once
 
+#include "texts.h"
+
 #include <stdint.h>
 
 // Anzeige der Tuerampel: ein Bildschirm, mehrere Zustaende.
@@ -44,6 +46,9 @@ void setShift(int32_t dx, int32_t dy);
 void setOnline(bool online);
 
 // Unterzeile auf dem Screen "Verbinde", zum Beispiel "mit dem WLAN".
-void setConnectingDetail(const char *text);
+void setConnectingDetail(texts::Id text);
+
+// Nach einem Sprachwechsel: Texte des aktuellen Screens neu setzen.
+void refreshTexts();
 
 }  // namespace ui

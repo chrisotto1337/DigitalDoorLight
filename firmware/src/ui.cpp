@@ -5,6 +5,7 @@
 #include <initializer_list>
 
 #include "fonts/fonts.h"
+#include "texts.h"
 
 namespace ui {
 
@@ -36,49 +37,51 @@ struct ScreenSpec {
     int32_t discSize;
     uint32_t accent;        // Farbe der Scheibe bzw. des frei stehenden Icons
     uint32_t onAccent;      // Farbe des Icons auf der Scheibe
-    const char *title;
+    texts::Id title;
     const lv_font_t *titleFont;
     int32_t titleLineSpace;
-    const char *subtitle;
-    const char *footer;     // nullptr: kein Feld unten
+    texts::Id subtitle;
+    texts::Id footer;       // Id::None: kein Feld unten
     uint32_t footerBorder;
     bool countdown;
 };
 
 constexpr uint8_t SCREEN_COUNT = 9;
 
+using T = texts::Id;
+
 // Reihenfolge wie in ui::Screen
 const ScreenSpec SPECS[SCREEN_COUNT] = {
     // Connecting
     {ICON_WIFI, false, 0, COLOR_STATUS, 0,
-     "Verbinde", &font_title_46, 0, "mit dem WLAN", nullptr, 0, false},
+     T::ConnectingTitle, &font_title_46, -12, T::ConnectingWifi, T::None, 0, false},
     // Free
     {ICON_CHECK, true, 184, COLOR_GREEN, COLOR_ON_GREEN,
-     "Frei", &font_title_64, 0, "Komm rein", nullptr, 0, false},
+     T::FreeTitle, &font_title_64, 0, T::FreeSubtitle, T::None, 0, false},
     // Ask
     {ICON_QUESTION, true, 176, COLOR_YELLOW, COLOR_ON_YELLOW,
-     "Bitte\nfragen", &font_title_46, -12, "Bin beschäftigt",
-     "Zum Anfragen tippen", COLOR_YELLOW, false},
+     T::AskTitle, &font_title_46, -12, T::AskSubtitle,
+     T::TapToAsk, COLOR_YELLOW, false},
     // Busy
     {ICON_MINUS, true, 176, COLOR_RED, COLOR_ON_RED,
-     "Nicht\nstören", &font_title_46, -12, "Im Termin",
-     "Zum Anfragen tippen", COLOR_RED, false},
+     T::BusyTitle, &font_title_46, -12, T::BusySubtitle,
+     T::TapToAsk, COLOR_RED, false},
     // Requesting
     {ICON_BELL, false, 0, COLOR_YELLOW, 0,
-     "Anfrage\nläuft", &font_title_40, -10, "Warte auf Antwort",
-     "Abbrechen", COLOR_STATUS, true},
+     T::RequestingTitle, &font_title_40, -10, T::RequestingSubtitle,
+     T::Cancel, COLOR_STATUS, true},
     // Granted
     {ICON_DOOR, true, 184, COLOR_GREEN, COLOR_ON_GREEN,
-     "Herein!", &font_title_46, 0, "Du darfst rein", nullptr, 0, false},
+     T::GrantedTitle, &font_title_46, 0, T::GrantedSubtitle, T::None, 0, false},
     // Denied
     {ICON_X, true, 176, COLOR_RED, COLOR_ON_RED,
-     "Jetzt\nnicht", &font_title_46, -12, "Später nochmal", nullptr, 0, false},
+     T::DeniedTitle, &font_title_46, -12, T::DeniedSubtitle, T::None, 0, false},
     // NoAnswer
     {ICON_CLOCK, true, 176, COLOR_STATUS, COLOR_ON_STATUS,
-     "Keine\nAntwort", &font_title_46, -12, "Bitte klopfen", nullptr, 0, false},
+     T::NoAnswerTitle, &font_title_46, -12, T::NoAnswerSubtitle, T::None, 0, false},
     // Updating
     {ICON_DOWNLOAD, false, 0, COLOR_STATUS, 0,
-     "Update", &font_title_46, 0, "Gleich wieder da", nullptr, 0, true},
+     T::UpdateTitle, &font_title_46, 0, T::UpdateSubtitle, T::None, 0, true},
 };
 static_assert(static_cast<uint8_t>(Screen::Updating) + 1 == SCREEN_COUNT,
               "SPECS passt nicht zu ui::Screen");
@@ -99,15 +102,15 @@ Screen currentScreen   = Screen::Connecting;
 TapHandler tapHandler  = nullptr;
 uint32_t shownSeconds  = UINT32_MAX;
 uint32_t shownPercent  = UINT32_MAX;
-const char *connectingDetail = "mit dem WLAN";
+texts::Id connectingDetail = texts::Id::ConnectingWifi;
 bool isOnline = false;
 
 // Ohne Hub kann das Display nicht anfragen, das Feld unten sagt es.
 const char *footerText(Screen screen, const ScreenSpec &spec) {
     if (!isOnline && (screen == Screen::Ask || screen == Screen::Busy)) {
-        return "Offline, bitte klopfen";
+        return texts::get(texts::Id::OfflineKnock);
     }
-    return spec.footer;
+    return texts::get(spec.footer);
 }
 
 // Ein reiner Layout-Behaelter: unsichtbar, nicht scrollbar, laesst Tipps durch.
@@ -238,9 +241,9 @@ void show(Screen screen) {
 
     lv_obj_set_style_text_font(title, spec.titleFont, 0);
     lv_obj_set_style_text_line_space(title, spec.titleLineSpace, 0);
-    lv_label_set_text(title, spec.title);
+    lv_label_set_text(title, texts::get(spec.title));
     lv_label_set_text(subtitle,
-                      screen == Screen::Connecting ? connectingDetail : spec.subtitle);
+                      texts::get(screen == Screen::Connecting ? connectingDetail : spec.subtitle));
 
     lv_obj_set_hidden(bar, !spec.countdown);
     lv_obj_set_hidden(countdownLabel, !spec.countdown);
@@ -251,8 +254,8 @@ void show(Screen screen) {
         lv_label_set_text(countdownLabel, "");
     }
 
-    lv_obj_set_hidden(footer, spec.footer == nullptr);
-    if (spec.footer != nullptr) {
+    lv_obj_set_hidden(footer, spec.footer == texts::Id::None);
+    if (spec.footer != texts::Id::None) {
         lv_obj_set_style_border_color(footer, lv_color_hex(spec.footerBorder), 0);
         lv_label_set_text(footerLabel, footerText(screen, spec));
     }
@@ -276,12 +279,10 @@ void setCountdown(uint32_t remainingMs, uint32_t totalMs) {
     const uint32_t seconds = (remainingMs + 999) / 1000;
     if (seconds != shownSeconds) {
         shownSeconds = seconds;
-        if (seconds == 1) {
-            lv_label_set_text(countdownLabel, "noch 1 Sekunde");
-        } else {
-            lv_label_set_text_fmt(countdownLabel, "noch %lu Sekunden",
-                                  static_cast<unsigned long>(seconds));
-        }
+        lv_label_set_text_fmt(
+            countdownLabel,
+            texts::get(seconds == 1 ? texts::Id::SecondsOne : texts::Id::SecondsOther),
+            static_cast<unsigned long>(seconds));
     }
 }
 
@@ -308,16 +309,28 @@ void setOnline(bool online) {
     isOnline = online;
     lv_label_set_text(statusIcon, online ? ICON_WIFI : ICON_WIFI_OFF);
     const ScreenSpec &spec = SPECS[static_cast<uint8_t>(currentScreen)];
-    if (spec.footer != nullptr) {
+    if (spec.footer != texts::Id::None) {
         lv_label_set_text(footerLabel, footerText(currentScreen, spec));
     }
 }
 
-void setConnectingDetail(const char *text) {
+void setConnectingDetail(texts::Id text) {
     connectingDetail = text;
     if (currentScreen == Screen::Connecting) {
-        lv_label_set_text(subtitle, text);
+        lv_label_set_text(subtitle, texts::get(text));
     }
+}
+
+void refreshTexts() {
+    const ScreenSpec &spec = SPECS[static_cast<uint8_t>(currentScreen)];
+    lv_label_set_text(title, texts::get(spec.title));
+    lv_label_set_text(
+        subtitle, texts::get(currentScreen == Screen::Connecting ? connectingDetail : spec.subtitle));
+    if (spec.footer != texts::Id::None) {
+        lv_label_set_text(footerLabel, footerText(currentScreen, spec));
+    }
+    // Countdown beim naechsten Takt in der neuen Sprache
+    shownSeconds = UINT32_MAX;
 }
 
 }  // namespace ui

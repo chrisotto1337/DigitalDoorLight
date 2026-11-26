@@ -1,10 +1,15 @@
 // Türampel-App: steuert die Ampel und beantwortet Anfragen.
 // Läuft auf dem iPhone (vom Home-Bildschirm) und im Browser am PC.
-// Nachrichten: docs/protokoll.md
+// Nachrichten: docs/protocol.md
+
+import * as i18n from "./i18n.js";
+import { t, uhrzeit } from "./i18n.js";
 
 const $ = (id) => document.getElementById(id);
 
-const NAMEN = { gruen: "Frei", gelb: "Bitte fragen", rot: "Nicht stören" };
+const farbName = (farbe) => t(`farbe.${farbe}`);
+// Sprachen, die die Firmware am Display kann (firmware/src/texts.cpp)
+const DISPLAY_SPRACHEN = ["de", "en"];
 const FRIST_MS = 30_000;
 const PING_MS = 30_000;
 const IST_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -45,6 +50,7 @@ let geraet = null; // { online, ... }
 let anfrage = null; // { id, endeLokal }
 let verbunden = false;
 let nacht = null; // { an, von, bis, zeitzone, aktiv, wechsel }
+let displaySprache = null; // Sprache am Display, vom Hub
 
 // ---------- Kurze Meldung ----------
 
@@ -59,26 +65,25 @@ function melde(text) {
 
 // ---------- Zeiten ----------
 
-function uhrzeit(ms) {
-  return new Date(ms).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-}
-
 function dauerText(ms) {
   const min = Math.round(ms / 60_000);
-  if (min < 1) return "weniger als 1 Min";
-  if (min < 60) return `${min} Min`;
+  if (min < 1) return t("zeit.unter_minute");
+  if (min < 60) return t("zeit.min", { min });
   const std = Math.floor(min / 60);
   const rest = min % 60;
-  return rest === 0 ? `${std} Std` : `${std} Std ${rest} Min`;
+  return rest === 0 ? t("zeit.std", { std }) : t("zeit.std_min", { std, min: rest });
 }
 
 function statusZeitText() {
   if (!status) return "";
   const jetzt = Date.now();
   const seit = jetzt - status.seit;
-  let text = seit < 60_000 ? "Seit gerade eben" : seit < 12 * 3_600_000 ? `Seit ${dauerText(seit)}` : `Seit ${uhrzeit(status.seit)}`;
+  let text =
+    seit < 60_000
+      ? t("status.gerade")
+      : t("status.seit", { zeit: seit < 12 * 3_600_000 ? dauerText(seit) : uhrzeit(status.seit) });
   if (status.bis) {
-    text += `, Frei um ${uhrzeit(status.bis)}`;
+    text = t("status.frei_um", { text, uhrzeit: uhrzeit(status.bis) });
   }
   return text;
 }
@@ -95,11 +100,11 @@ function zeigeStatus() {
   karte.classList.remove("gruen", "gelb", "rot");
   if (status) {
     karte.classList.add(status.farbe);
-    $("status-titel").textContent = NAMEN[status.farbe] ?? status.farbe;
+    $("status-titel").textContent = farbName(status.farbe);
     $("status-zeit").textContent = statusZeitText();
   } else {
-    $("status-titel").textContent = "Unbekannt";
-    $("status-zeit").textContent = "Warte auf den Hub";
+    $("status-titel").textContent = t("status.unbekannt");
+    $("status-zeit").textContent = t("status.warte");
   }
   for (const knopf of document.querySelectorAll(".farbe")) {
     knopf.setAttribute("aria-pressed", String(status?.farbe === knopf.dataset.farbe));
@@ -108,6 +113,8 @@ function zeigeStatus() {
 
 function zeigeDauer() {
   for (const knopf of document.querySelectorAll(".dauer")) {
+    const s = Number(knopf.dataset.dauer);
+    if (s > 0) knopf.textContent = dauerText(s * 1000);
     knopf.setAttribute("aria-pressed", String(Number(knopf.dataset.dauer) === dauerS));
   }
 }
@@ -117,17 +124,18 @@ function zeigeVerbindung() {
   pille.classList.remove("online", "getrennt");
   if (!verbunden) {
     pille.classList.add("getrennt");
-    $("display-text").textContent = "Keine Verbindung";
+    $("display-text").textContent = t("pille.keine_verbindung");
   } else if (geraet?.online) {
     pille.classList.add("online");
-    $("display-text").textContent = nacht?.aktiv ? "Display schläft" : "Display online";
+    $("display-text").textContent = t(nacht?.aktiv ? "pille.schlaeft" : "pille.online");
   } else {
-    $("display-text").textContent = "Display offline";
+    $("display-text").textContent = t("pille.offline");
   }
   for (const knopf of document.querySelectorAll(".farbe, .dauer")) {
     knopf.disabled = !verbunden;
   }
   zeigeNacht();
+  zeigeSprachen();
 }
 
 // ---------- Nachtruhe und Firmware ----------
@@ -155,14 +163,14 @@ function zeigeNacht(erzwingen = false) {
 
   let text;
   if (!nacht.an) {
-    text = "Aus. Das Display bleibt immer hell.";
+    text = t("nacht.aus");
   } else if (nacht.aktiv) {
-    text = `Das Display schläft bis ${nacht.bis}. Ein Tipp weckt es für 10 Sekunden.`;
+    text = t("nacht.aktiv", { bis: nacht.bis });
   } else {
-    text = `Dunkel ab ${nacht.von}. Ein Tipp weckt es dann für 10 Sekunden.`;
+    text = t("nacht.wartet", { von: nacht.von });
   }
   // Die Uhrzeiten gelten an der Tür, nicht dort, wo das Handy gerade ist.
-  if (nacht.zeitzone !== GERAETE_ZEITZONE) text += ` Uhrzeiten in ${nacht.zeitzone}.`;
+  if (nacht.zeitzone !== GERAETE_ZEITZONE) text += ` ${t("nacht.zeitzone", { zeitzone: nacht.zeitzone })}`;
   info.textContent = text;
 }
 
@@ -172,12 +180,12 @@ function nachtSenden() {
   const von = $("nacht-von").value;
   const bis = $("nacht-bis").value;
   if (!/^\d\d:\d\d$/.test(von) || !/^\d\d:\d\d$/.test(bis)) {
-    melde("Bitte von und bis wählen");
+    melde(t("nacht.waehlen"));
     zeigeNacht(true);
     return;
   }
   if (von === bis) {
-    melde("Von und bis müssen sich unterscheiden");
+    melde(t("nacht.gleich"));
     zeigeNacht(true);
     return;
   }
@@ -190,13 +198,50 @@ function zeigeFirmware() {
   const aktuell = geraet?.firmware ?? null;
   const neu = geraet?.firmware_neu ?? null;
   if (!aktuell) {
-    el.textContent = "unbekannt";
+    el.textContent = t("firmware.unbekannt");
   } else if (!neu || aktuell === neu) {
-    el.textContent = neu ? `${aktuell}, aktuell` : aktuell;
+    el.textContent = neu ? t("firmware.aktuell", { version: aktuell }) : aktuell;
   } else if (aktuell.endsWith("+lokal")) {
-    el.textContent = `${aktuell}, eigener Build`;
+    el.textContent = t("firmware.eigener_build", { version: aktuell });
   } else {
-    el.textContent = `${aktuell}, Update auf ${neu} folgt`;
+    el.textContent = t("firmware.update_folgt", { version: aktuell, neu });
+  }
+}
+
+// ---------- Sprachen ----------
+
+function optionen(select, codes, gewaehlt) {
+  const namen = new Map(i18n.sprachen().map((s) => [s.code, s.name]));
+  select.replaceChildren(
+    ...codes.map((code) => {
+      const o = document.createElement("option");
+      o.value = code;
+      // Jede Sprache in ihrem eigenen Namen, damit man sie immer findet
+      o.textContent = namen.get(code) ?? code;
+      o.selected = code === gewaehlt;
+      return o;
+    }),
+  );
+}
+
+function zeigeSprachen() {
+  optionen($("sprache-app"), i18n.sprachen().map((s) => s.code), i18n.sprache());
+  const display = $("sprache-display");
+  optionen(display, DISPLAY_SPRACHEN, displaySprache ?? "");
+  display.disabled = !verbunden || displaySprache === null;
+}
+
+// Alles neu beschriften, was nicht über data-t läuft
+function allesNeuZeigen() {
+  zeigeStatus();
+  zeigeDauer();
+  zeigeVerbindung();
+  zeigePush();
+  zeigeFirmware();
+  zeigeSprachen();
+  if (anfrage) {
+    zeigeRest();
+    $("anfrage-info").textContent = status ? t("anfrage.status", { farbe: farbName(status.farbe) }) : "";
   }
 }
 
@@ -261,9 +306,10 @@ const hinweis = {
     if (push.abo || !document.hidden || !("Notification" in window) || Notification.permission !== "granted") return;
     try {
       const reg = await navigator.serviceWorker?.getRegistration();
-      const optionen = { body: "Jemand möchte rein", tag: "anfrage", requireInteraction: true, icon: "/icons/icon-192.png" };
-      if (reg) await reg.showNotification("Anfrage an der Tür", optionen);
-      else new Notification("Anfrage an der Tür", optionen);
+      const titel = t("mitteilung.anfrage_titel");
+      const optionen = { body: t("anfrage.titel"), tag: "anfrage", requireInteraction: true, icon: "/icons/icon-192.png" };
+      if (reg) await reg.showNotification(titel, optionen);
+      else new Notification(titel, optionen);
     } catch {
       // Nicht jeder Browser kann das ohne Push.
     }
@@ -285,7 +331,7 @@ const hinweis = {
     }
     navigator.vibrate?.([200, 100, 200]);
     navigator.setAppBadge?.(1).catch(() => {});
-    const titel = ["Anfrage an der Tür", "Türampel"];
+    const titel = [t("anfrage.pille"), t("app.name")];
     let i = 0;
     document.title = titel[0];
     this.titelTimer = setInterval(() => (document.title = titel[++i % 2]), 1000);
@@ -295,7 +341,7 @@ const hinweis = {
   stop() {
     clearInterval(this.tonTimer);
     clearInterval(this.titelTimer);
-    document.title = "Türampel";
+    document.title = t("app.name");
     navigator.clearAppBadge?.().catch(() => {});
     this.benachrichtigungSchliessen();
   },
@@ -351,7 +397,7 @@ async function pushAbgleichen() {
     push.abo = null;
     push.beimHub = false;
     zeigePush();
-    melde("Mitteilungen bitte neu einschalten");
+    melde(t("push.neu_einschalten"));
     return;
   }
   sende({ typ: "push_anmelden", abo: push.abo.toJSON() });
@@ -361,7 +407,7 @@ async function pushAbgleichen() {
 async function pushEinschalten() {
   if (push.laeuft) return;
   if (!push.reg || !push.schluessel) {
-    melde("Erst mit dem Hub verbinden");
+    melde(t("push.erst_verbinden"));
     return;
   }
   push.laeuft = true;
@@ -374,7 +420,7 @@ async function pushEinschalten() {
     push.beimHub = false;
     pushAbgleichen();
   } catch {
-    melde(Notification.permission === "denied" ? "Mitteilungen sind blockiert" : "Einschalten hat nicht geklappt");
+    melde(t(Notification.permission === "denied" ? "push.blockiert_meldung" : "push.fehlgeschlagen"));
   } finally {
     push.laeuft = false;
     zeigePush();
@@ -402,7 +448,7 @@ async function pushAusschalten() {
 function pushTesten() {
   if (!push.abo) return;
   if (sende({ typ: "push_test", endpoint: push.abo.endpoint, verzoegerung_s: TEST_VERZOEGERUNG_S })) {
-    melde(IST_IOS ? `Kommt in ${TEST_VERZOEGERUNG_S} Sekunden. Sperr jetzt das iPhone.` : `Kommt in ${TEST_VERZOEGERUNG_S} Sekunden.`);
+    melde(t(IST_IOS ? "push.test_kommt_ios" : "push.test_kommt", { s: TEST_VERZOEGERUNG_S }));
   }
 }
 
@@ -423,37 +469,33 @@ function zeigePush() {
   if (!PUSH_MOEGLICH) {
     schalter.hidden = true;
     if (IST_IOS && !IST_APP) {
-      info.textContent = "Auf dem iPhone nur in der App vom Home-Bildschirm. In Safari: Teilen, Zum Home-Bildschirm, dann dort öffnen.";
-      $("pushkarte-text").textContent = "Für Mitteilungen in Safari: Teilen, Zum Home-Bildschirm";
+      info.textContent = t("push.info_ios_safari");
+      $("pushkarte-text").textContent = t("push.karte_safari");
       kartenKnopf.hidden = true;
       karte.hidden = karteWeg;
     } else {
-      info.textContent = "In diesem Browser nicht verfügbar.";
+      info.textContent = t("push.info_nicht_verfuegbar");
     }
     return;
   }
 
   if (Notification.permission === "denied") {
-    schalter.textContent = "Blockiert";
+    schalter.textContent = t("push.blockiert");
     schalter.disabled = true;
-    info.textContent = IST_IOS
-      ? "Blockiert. Erlauben in den iPhone-Einstellungen unter Mitteilungen, Türampel."
-      : "Im Browser blockiert. Freigeben in den Website-Einstellungen.";
+    info.textContent = t(IST_IOS ? "push.info_blockiert_ios" : "push.info_blockiert");
     return;
   }
 
   if (push.abo) {
-    schalter.textContent = "Ausschalten";
-    info.textContent = push.beimHub
-      ? "An. Anfragen kommen auch, wenn die App geschlossen ist."
-      : "An. Wird beim Hub angemeldet …";
+    schalter.textContent = t("push.ausschalten");
+    info.textContent = t(push.beimHub ? "push.info_an" : "push.info_anmelden");
     return;
   }
 
-  schalter.textContent = "Einschalten";
+  schalter.textContent = t("push.einschalten");
   schalter.disabled = push.laeuft || !push.schluessel || !push.reg;
-  info.textContent = "Meldet Anfragen auch, wenn die App geschlossen ist.";
-  $("pushkarte-text").textContent = "Anfragen auch bei geschlossener App melden";
+  info.textContent = t("push.info_aus");
+  $("pushkarte-text").textContent = t("push.karte");
   karte.hidden = karteWeg;
 }
 
@@ -466,13 +508,13 @@ function zeigeRest() {
   const rest = Math.max(0, anfrage.endeLokal - Date.now());
   $("anfrage-balken").style.width = `${(rest / FRIST_MS) * 100}%`;
   const s = Math.ceil(rest / 1000);
-  $("anfrage-rest").textContent = s === 1 ? "Noch 1 Sekunde" : `Noch ${s} Sekunden`;
+  $("anfrage-rest").textContent = t("anfrage.rest", { n: s });
 }
 
 function anfrageOeffnen(n) {
   const neu = !anfrage || anfrage.id !== n.id;
   anfrage = { id: n.id, endeLokal: Date.now() + n.rest_ms };
-  $("anfrage-info").textContent = status ? `Status ist ${NAMEN[status.farbe]}` : "";
+  $("anfrage-info").textContent = status ? t("anfrage.status", { farbe: farbName(status.farbe) }) : "";
   $("anfrage").hidden = false;
   zeigeRest();
   clearInterval(restTimer);
@@ -495,7 +537,7 @@ function anfrageSchliessen(meldung) {
 function antworten(ja) {
   if (!anfrage) return;
   if (sende({ typ: "antwort", id: anfrage.id, ja })) {
-    anfrageSchliessen(ja ? "Du hast hereingebeten" : "Du hast abgelehnt");
+    anfrageSchliessen(t(ja ? "anfrage.ja_gesendet" : "anfrage.nein_gesendet"));
   }
 }
 
@@ -509,7 +551,7 @@ let letzteNachricht = 0;
 
 function sende(nachricht) {
   if (ws?.readyState !== WebSocket.OPEN) {
-    melde("Keine Verbindung zum Hub");
+    melde(t("fehler.keine_verbindung"));
     return false;
   }
   ws.send(JSON.stringify(nachricht));
@@ -539,6 +581,10 @@ function empfange(text) {
       nacht = n;
       zeigeVerbindung();
       break;
+    case "sprache":
+      displaySprache = n.sprache;
+      zeigeSprachen();
+      break;
     case "anfrage":
       anfrageOeffnen(n);
       break;
@@ -546,10 +592,10 @@ function empfange(text) {
       if (anfrage?.id === n.id) anfrageSchliessen(n.ja ? "Beantwortet: Herein" : "Beantwortet: Jetzt nicht");
       break;
     case "frist_abgelaufen":
-      if (anfrage?.id === n.id) anfrageSchliessen("Anfrage ohne Antwort abgelaufen");
+      if (anfrage?.id === n.id) anfrageSchliessen(t("anfrage.abgelaufen"));
       break;
     case "abbruch":
-      if (anfrage?.id === n.id) anfrageSchliessen("Anfrage an der Tür abgebrochen");
+      if (anfrage?.id === n.id) anfrageSchliessen(t("anfrage.abgebrochen"));
       break;
     case "push_schluessel":
       push.schluessel = n.schluessel;
@@ -563,10 +609,10 @@ function empfange(text) {
       }
       break;
     case "push_ergebnis":
-      melde(n.ok ? "Test-Mitteilung ist raus" : `Test fehlgeschlagen: ${n.grund}`);
+      melde(n.ok ? t("push.test_raus") : t("push.test_fehler", { grund: n.grund }));
       break;
     case "fehler":
-      melde(`Hub: ${n.grund}`);
+      melde(t("fehler.hub", { grund: n.grund }));
       break;
   }
 }
@@ -619,7 +665,7 @@ function verbinden() {
     fehlversuche++;
     // Mehrmals hintereinander gescheitert: vielleicht stimmt der Schlüssel nicht mehr.
     if (fehlversuche === 3 && (await pruefeSchluessel(schluessel)) === "falsch") {
-      abmelden("Der App-Schlüssel stimmt nicht mehr. Bitte neu eingeben.");
+      abmelden(t("einrichtung.veraltet"));
       return;
     }
     const warte = Math.min(10_000, 1000 * 2 ** Math.min(fehlversuche - 1, 4));
@@ -662,6 +708,7 @@ function abmelden(fehlertext) {
   status = null;
   geraet = null;
   nacht = null;
+  displaySprache = null;
   zeigeSeite("einrichtung");
   const fehler = $("schluessel-fehler");
   fehler.textContent = fehlertext ?? "";
@@ -675,13 +722,13 @@ async function anmelden(e) {
   const kandidat = $("schluessel").value.trim();
   const fehler = $("schluessel-fehler");
   if (!kandidat) {
-    fehler.textContent = "Bitte den Schlüssel eingeben.";
+    fehler.textContent = t("einrichtung.leer");
     fehler.hidden = false;
     return;
   }
   const ergebnis = await pruefeSchluessel(kandidat);
   if (ergebnis !== "ok") {
-    fehler.textContent = ergebnis === "falsch" ? "Der Schlüssel stimmt nicht." : "Der Hub ist gerade nicht erreichbar.";
+    fehler.textContent = t(ergebnis === "falsch" ? "einrichtung.falsch" : "einrichtung.offline");
     fehler.hidden = false;
     return;
   }
@@ -702,7 +749,25 @@ function starteHaupt() {
 
 // ---------- Start ----------
 
-function einrichten() {
+async function einrichten() {
+  try {
+    await i18n.laden();
+  } catch {
+    // Ohne Sprachdateien bleibt der deutsche Text aus dem HTML stehen.
+  }
+  zeigeSprachen();
+  $("sprache-app").addEventListener("change", async (e) => {
+    try {
+      await i18n.waehlen(e.target.value);
+    } catch {
+      melde(t("fehler.keine_verbindung"));
+    }
+    allesNeuZeigen();
+  });
+  $("sprache-display").addEventListener("change", (e) => {
+    if (!sende({ typ: "sprache_setzen", sprache: e.target.value })) zeigeSprachen();
+  });
+
   $("schluessel-form").addEventListener("submit", anmelden);
 
   for (const knopf of document.querySelectorAll(".farbe")) {
@@ -737,7 +802,7 @@ function einrichten() {
     hinweis.entsperren();
     // Der Kontext startet asynchron, kurz warten.
     setTimeout(() => {
-      if (!hinweis.ton()) melde("Ton gerade nicht möglich. Ist das Gerät stumm geschaltet?");
+      if (!hinweis.ton()) melde(t("einstellungen.ton_stumm"));
     }, 120);
   });
 

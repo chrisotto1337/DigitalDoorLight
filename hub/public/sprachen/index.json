@@ -1,0 +1,8 @@
+{
+  "_hinweis": "Neue Sprache: <kuerzel>.json neben de.json anlegen (gleiche Schluessel) und hier eintragen. Siehe README.",
+  "referenz": "de",
+  "sprachen": [
+    { "code": "de", "name": "Deutsch" },
+    { "code": "en", "name": "English" }
+  ]
+}

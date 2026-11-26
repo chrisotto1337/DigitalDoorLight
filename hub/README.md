@@ -1,150 +1,161 @@
 # Hub
 
-Ein Cloudflare Worker mit einem Durable Object. Er hält den Zustand der Türampel,
-verteilt Änderungen in Echtzeit an Display und App und überwacht die Fristen.
-Die Nachrichten sind in [docs/protokoll.md](../docs/protokoll.md) beschrieben.
+English | [Deutsch](README.de.md)
 
-Der Hub liefert auch die App aus: Die Dateien in `public/` stellt Cloudflare unter
-https://tuerampel-hub.chris-otto.workers.dev direkt bereit, ohne den Worker zu starten.
+A Cloudflare Worker with one Durable Object. It holds the state of the door light,
+sends every change to display and app in real time and watches the timeouts.
+The messages are described in [docs/protocol.md](../docs/protocol.md).
 
-| Datei | Inhalt |
+The hub also serves the app: Cloudflare delivers the files in `public/` directly at
+https://tuerampel-hub.chris-otto.workers.dev without starting the Worker.
+
+| File | Content |
 | --- | --- |
-| `public/index.html` | Aufbau der App |
-| `public/app.js` | Verbindung zum Hub, Anzeige, Hinweise bei Anfragen |
-| `public/app.css` | Gestaltung, hell und dunkel |
-| `public/sw.js` | Service Worker: schneller Start, Push-Mitteilungen, Tipp auf Mitteilung |
-| `public/_headers` | Sicherheits-Header |
-| `src/webpush.ts` | Web Push ohne Fremdbibliothek: Verschlüsselung und VAPID |
+| `public/index.html` | Structure of the app |
+| `public/app.js` | Connection to the hub, display, alerts on requests |
+| `public/i18n.js`, `public/sprachen/` | App languages, texts per language as JSON |
+| `public/app.css` | Styling, light and dark |
+| `public/sw.js` | Service worker: fast start, push notifications, tap on a notification |
+| `public/_headers` | Security headers |
+| `src/webpush.ts` | Web Push without third-party libraries: encryption and VAPID |
 
-## Einmalige Einrichtung
+## One-time setup
 
-Danach bringt GitHub jede Änderung an `hub/` auf `main` automatisch zu Cloudflare.
-Alles geht im Browser, auch am iPhone. Für GitHub in Safari die Desktop-Ansicht
-anfordern (Adressleiste, "aA").
+After this, GitHub deploys every change to `hub/` on `main` to Cloudflare
+automatically. Everything works in the browser, also on the iPhone. For GitHub in
+Safari, request the desktop site (address bar, "aA").
 
-### 1. Cloudflare-Konto
+### 1. Cloudflare account
 
-1. Auf [dash.cloudflare.com](https://dash.cloudflare.com) ein kostenloses Konto anlegen.
-2. Links "Workers & Pages" öffnen. Beim ersten Mal fragt Cloudflare nach einer
-   Subdomain für `workers.dev`. Einen Namen wählen, zum Beispiel `chrisotto`.
-   Der Hub ist später unter `https://tuerampel-hub.<subdomain>.workers.dev` erreichbar.
-3. Auf derselben Seite unter "Account Details" die **Account ID** kopieren.
-4. Den Worker einmal von Hand anlegen: In "Workers & Pages" eine neue Anwendung
-   erstellen, die Vorlage "Hello World" wählen, als Namen genau `tuerampel-hub`
-   eintragen und bereitstellen. Der Grund: Ein Token aus der Vorlage
-   "Edit Cloudflare Workers" darf vorhandene Worker aktualisieren, aber keine neuen
-   anlegen. Der erste Lauf des Workflows ersetzt "Hello World" durch den Hub.
+1. Create a free account at [dash.cloudflare.com](https://dash.cloudflare.com).
+2. Open "Workers & Pages" on the left. The first time, Cloudflare asks for a
+   `workers.dev` subdomain. Pick a name, for example `chrisotto`. The hub will be at
+   `https://tuerampel-hub.<subdomain>.workers.dev`.
+3. On the same page, under "Account Details", copy the **Account ID**.
+4. Create the Worker once by hand: in "Workers & Pages" create a new application,
+   choose the "Hello World" template, enter exactly `tuerampel-hub` as the name and
+   deploy. The reason: a token from the "Edit Cloudflare Workers" template may update
+   existing Workers but not create new ones. The first workflow run replaces
+   "Hello World" with the hub.
 
-### 2. API-Token
+### 2. API token
 
-1. Im Cloudflare-Dashboard die Seite "Account API tokens" öffnen und
-   "Create Token" wählen.
-2. Die Vorlage **Edit Cloudflare Workers** nehmen.
-3. Prüfen, dass bei den Berechtigungen für Workers **Edit** (Editor) steht, nicht nur
-   Read. Mit Leserechten scheitert das Ausrollen mit "No access to the specified resource".
-4. Bei den Ressourcen nur das eigene Konto auswählen, dann "Continue to summary"
-   und "Create Token".
-5. Den Token kopieren. Cloudflare zeigt ihn nur einmal an.
+1. In the Cloudflare dashboard, open "Account API tokens" and choose "Create Token".
+2. Use the **Edit Cloudflare Workers** template.
+3. Check that the Workers permission says **Edit** (Editor), not just Read. With read
+   access, deploying fails with "No access to the specified resource".
+4. Under resources select only your own account, then "Continue to summary" and
+   "Create Token".
+5. Copy the token. Cloudflare shows it only once.
 
-### 3. Zwei Schlüssel erzeugen
+### 3. Create two keys
 
-Ein Schlüssel für das Display, einer für die App. Je 64 zufällige Zeichen aus 0 bis 9
-und a bis f. Unter Windows in PowerShell, zweimal ausführen:
+One key for the display, one for the app. Each is 64 random characters from 0 to 9
+and a to f. On Windows in PowerShell, run this twice:
 
 ```powershell
 $b = New-Object byte[] 32; [Security.Cryptography.RNGCryptoServiceProvider]::Create().GetBytes($b); ($b | ForEach-Object { $_.ToString("x2") }) -join ""
 ```
 
-Beide Schlüssel im Passwort-Manager ablegen. Den App-Schlüssel gibst du später einmal
-in der iPhone-App ein, den Display-Schlüssel bekommt ab M3 die Firmware.
+Keep both keys in your password manager. You enter the app key once in the iPhone
+app, the display key goes into the firmware's `secrets.h`.
 
-### 4. GitHub-Secrets
+### 4. GitHub secrets
 
-Im Repository: Settings > Secrets and variables > Actions > "New repository secret".
-Vier Einträge, die Namen genau so:
+In the repository: Settings > Secrets and variables > Actions > "New repository
+secret". Four entries, with exactly these names:
 
-| Name | Inhalt |
+| Name | Content |
 | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | Token aus Schritt 2 |
-| `CLOUDFLARE_ACCOUNT_ID` | Account ID aus Schritt 1 |
-| `HUB_DEVICE_KEY` | Display-Schlüssel aus Schritt 3 |
-| `HUB_APP_KEY` | App-Schlüssel aus Schritt 3 |
+| `CLOUDFLARE_API_TOKEN` | Token from step 2 |
+| `CLOUDFLARE_ACCOUNT_ID` | Account ID from step 1 |
+| `HUB_DEVICE_KEY` | Display key from step 3 |
+| `HUB_APP_KEY` | App key from step 3 |
 
-### 5. Ausrollen
+### 5. Deploying
 
-Sobald die Änderung auf `main` liegt, läuft unter "Actions" der Workflow **Hub**:
-erst die Tests, dann "Zu Cloudflare bringen". Zum Schluss prüft `test/live.mjs` den
-ausgerollten Hub: Er antwortet, beide Schlüssel sind gesetzt, eine App-Verbindung
-bekommt den Status. Der Zustand der Ampel bleibt dabei unverändert. Fehlt ein Secret, bricht der Workflow
-mit einer Meldung ab, welches fehlt. Erneut starten geht unter Actions > Hub >
-"Run workflow".
+As soon as a change lands on `main`, the **Hub** workflow runs under "Actions": first
+the tests and the firmware build, then "Zu Cloudflare bringen" (deploy). Finally
+`test/live.mjs` checks the deployed hub: it answers, both keys are set, the firmware
+is only served with the display key, and an app connection receives the status and
+the push key. The state of the light stays unchanged. If a secret is missing, the
+workflow stops and names it. To run it again: Actions > Hub > "Run workflow".
 
-## Die App
+## The app
 
-1. Auf dem iPhone in Safari https://tuerampel-hub.chris-otto.workers.dev öffnen.
-2. Teilen, dann "Zum Home-Bildschirm". Ab dann startet sie wie eine App.
-3. Den App-Schlüssel einmal eingeben.
+1. On the iPhone, open https://tuerampel-hub.chris-otto.workers.dev in Safari.
+2. Share, then "Add to Home Screen". From then on it starts like an app.
+3. Enter the app key once.
 
-Am PC läuft dieselbe Adresse im Browser. Chrome und Edge bieten in der
-Adressleiste an, sie als App zu installieren.
+On a PC the same address works in the browser. Chrome and Edge offer to install it
+as an app from the address bar.
 
-### Mitteilungen
+### Notifications
 
-Damit eine Anfrage auch bei geschlossener App ankommt:
+So that a request arrives even when the app is closed:
 
-1. Die App vom Home-Bildschirm öffnen. In Safari selbst bietet iOS keine Mitteilungen an.
-2. Oben auf "Einschalten" tippen, dann "Erlauben". Alternativ unter Einstellungen,
-   "Mitteilungen bei Anfrage".
-3. Unter Einstellungen "Test-Mitteilung", "Senden" tippen und das iPhone sperren. Nach
-   5 Sekunden kommt die Mitteilung.
+1. Open the app from the Home Screen. iOS offers no notifications in Safari itself.
+2. Tap "Turn on" at the top, then "Allow". Alternatively in Settings, "Notify on
+   request".
+3. In Settings, "Test notification", tap "Send" and lock the iPhone. The notification
+   arrives after 5 seconds.
 
-Jedes Gerät meldet sich einzeln an, am PC genauso über den Browser. Eine Anfrage meldet
-sich mit "Anfrage an der Tür", bleibt sie unbeantwortet, wird daraus "Verpasste Anfrage".
-Ein eigener Ton geht mit Web Push nicht, es kommt der Standardton von iOS.
+Each device registers on its own, a PC does the same through the browser. A request
+shows up as "Someone at the door". If nobody answers, it turns into "Missed request".
+Web Push cannot use a custom sound, iOS plays its default sound.
 
-Kommt nichts an: In den iPhone-Einstellungen unter Mitteilungen, Türampel prüfen, ob
-Mitteilungen erlaubt sind und der Fokus-Modus sie durchlässt. Fehlermeldungen des
-Push-Dienstes stehen im Cloudflare-Dashboard unter Workers, tuerampel-hub, Logs.
+Nothing arrives? In the iPhone Settings under Notifications, Türampel, check that
+notifications are allowed and that Focus lets them through. Errors from the push
+service show up in the Cloudflare dashboard under Workers, tuerampel-hub, Logs.
 
-### Nachtruhe
+### Quiet hours
 
-Unter Einstellungen, "Nachtruhe am Display": Von wann bis wann das Display dunkel
-bleibt, standardmäßig 22 bis 7 Uhr. Die Uhrzeiten gelten an der Tür (Europe/Berlin),
-auch wenn das Handy gerade in einer anderen Zeitzone ist. Oben zeigt die App dann
-"Display schläft".
+Settings, "Quiet hours on the display": when the display stays dark, 10 pm to 7 am by
+default. The times apply at the door (Europe/Berlin), even if the phone is currently
+in another time zone. The app then shows "Display asleep" at the top.
+
+### Language
+
+In Settings, "App language" applies to this device only, push notifications
+included. On first start the app uses the device language, otherwise English.
+"Display language" switches the texts at the door, for everyone. Adding a language:
+[README.md](../README.md#languages).
 
 ### Firmware
 
-Der Workflow baut bei jedem Ausrollen die Firmware aus `firmware/` und legt sie als
-`public/firmware/tuerampel.bin` zu den Dateien des Hubs. Ausgeliefert wird sie nur mit
-Display-Schlüssel. Version und MD5-Summe setzt der Workflow als `FIRMWARE_VERSION` und
-`FIRMWARE_MD5`. Unter Einstellungen, "Firmware" zeigt die App, was auf dem Display läuft.
+On every deploy the workflow builds the firmware from `firmware/` and puts it next to
+the hub's files as `public/firmware/tuerampel.bin`. It is only served with the display
+key. The workflow sets version and MD5 sum as `FIRMWARE_VERSION` and `FIRMWARE_MD5`.
+In Settings, "Firmware" shows what runs on the display.
 
-## Ausprobieren
+## Trying it out
 
-Die Testseite https://tuerampel-hub.chris-otto.workers.dev/test spielt App oder
-Display. Zwei Tabs oder iPhone und Rechner nebeneinander:
+The test page https://tuerampel-hub.chris-otto.workers.dev/test plays app or display.
+Two tabs, or iPhone and computer side by side:
 
-1. Tab 1: Rolle "App", App-Schlüssel, Verbinden.
-2. Tab 2: Rolle "Display simulieren", Display-Schlüssel, Verbinden.
-3. In Tab 1 die Farbe wechseln: Tab 2 zeigt sie sofort.
-4. Bei Gelb oder Rot in Tab 2 "Anfragen": Tab 1 zeigt die Anfrage mit Countdown.
+1. Tab 1: role "App", app key, Connect.
+2. Tab 2: role "Display simulieren" (simulate display), display key, Connect.
+3. Change the colour in tab 1: tab 2 shows it immediately.
+4. On yellow or red, press "Anfragen" (request) in tab 2: tab 1 shows the request with
+   a countdown.
 
-## Lokal entwickeln
+The test page itself is in German.
 
-Braucht Node.js 22 oder neuer.
+## Local development
+
+Needs Node.js 22 or newer.
 
 ```
 cd hub
 npm install
 cp .dev.vars.example .dev.vars
-npm run dev        # Hub unter http://localhost:8787, Testseite unter /test
-npm test           # Push-Verschlüsselung, dann Ablauftest gegen einen lokalen Hub
+npm run dev        # hub at http://localhost:8787, test page at /test
+npm test           # language files, push, quiet hours, then flow test against a local hub
 npm run typecheck
 ```
 
-## Kosten
+## Cost
 
-Der kostenlose Workers-Plan reicht. Er erlaubt Durable Objects mit SQLite-Speicher und
-100.000 Anfragen pro Tag. Das Display schickt sein Lebenszeichen als `ping`, das die
-Laufzeit selbst beantwortet, ohne den Hub zu wecken.
+The free Workers plan is enough. It allows Durable Objects with SQLite storage and
+100,000 requests per day. The display sends its heartbeat as `ping`, which the runtime
+answers itself without waking the hub.

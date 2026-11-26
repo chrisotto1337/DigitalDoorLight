@@ -113,7 +113,7 @@ jobs:
           fehlt=0
           for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID HUB_DEVICE_KEY HUB_APP_KEY; do
             if [ -z "${!name}" ]; then
-              echo "::error::Repository-Secret $name fehlt. Anleitung: hub/README.md"
+              echo "::error::Repository-Secret $name fehlt. Anleitung: hub/README.md (english), hub/README.de.md (deutsch)"
               fehlt=1
             fi
           done

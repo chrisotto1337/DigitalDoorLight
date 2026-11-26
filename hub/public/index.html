@@ -21,75 +21,75 @@
 <body>
   <!-- Erster Start: Schlüssel eingeben -->
   <main id="einrichtung" class="seite" hidden>
-    <h1 class="titel">Türampel</h1>
-    <p class="text">Gib einmal den App-Schlüssel ein. Er bleibt nur auf diesem Gerät gespeichert.</p>
+    <h1 class="titel" data-t="app.name">Türampel</h1>
+    <p class="text" data-t="einrichtung.text">Gib einmal den App-Schlüssel ein. Er bleibt nur auf diesem Gerät gespeichert.</p>
     <form id="schluessel-form" class="formular" novalidate>
-      <label for="schluessel" class="feldname">App-Schlüssel</label>
+      <label for="schluessel" class="feldname" data-t="einrichtung.feld">App-Schlüssel</label>
       <input id="schluessel" name="schluessel" type="password" autocomplete="current-password"
              autocapitalize="off" spellcheck="false" inputmode="text" required>
       <p id="schluessel-fehler" class="fehler" role="alert" hidden></p>
-      <button type="submit" class="knopf knopf-voll">Verbinden</button>
+      <button type="submit" class="knopf knopf-voll" data-t="einrichtung.verbinden">Verbinden</button>
     </form>
   </main>
 
   <!-- Hauptansicht -->
   <main id="haupt" class="seite" hidden>
     <header class="kopf">
-      <h1 class="titel">Türampel</h1>
+      <h1 class="titel" data-t="app.name">Türampel</h1>
       <p id="display-pille" class="pille" aria-live="polite">
-        <span class="punkt" aria-hidden="true"></span><span id="display-text">Verbinde</span>
+        <span class="punkt" aria-hidden="true"></span><span id="display-text" data-t="pille.verbinde">Verbinde</span>
       </p>
     </header>
 
-    <p id="verbindung-hinweis" class="hinweis" role="status" hidden>Keine Verbindung zum Hub. Ich verbinde neu.</p>
-    <p id="ton-hinweis" class="kleintext" hidden>Damit der Ton bei einer Anfrage spielt, einmal irgendwo tippen oder klicken.</p>
+    <p id="verbindung-hinweis" class="hinweis" role="status" hidden data-t="hinweis.verbindung">Keine Verbindung zum Hub. Ich verbinde neu.</p>
+    <p id="ton-hinweis" class="kleintext" hidden data-t="hinweis.ton">Damit der Ton bei einer Anfrage spielt, einmal irgendwo tippen oder klicken.</p>
 
     <!-- Erscheint, solange auf diesem Gerät keine Mitteilungen eingeschaltet sind -->
     <section id="pushkarte" class="pushkarte" hidden>
       <p id="pushkarte-text">Anfragen auch bei geschlossener App melden</p>
       <button id="pushkarte-knopf" type="button" class="knopf knopf-klein">Einschalten</button>
-      <button id="pushkarte-weg" type="button" class="knopf-weg" aria-label="Hinweis ausblenden">
+      <button id="pushkarte-weg" type="button" class="knopf-weg" aria-label="Hinweis ausblenden" data-t-aria-label="push.karte_weg">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
       </button>
     </section>
 
     <section id="statuskarte" class="statuskarte" aria-live="polite">
-      <p class="statuskarte-zeile">Gerade an der Tür</p>
+      <p class="statuskarte-zeile" data-t="status.ueberschrift">Gerade an der Tür</p>
       <p id="status-titel" class="statuskarte-titel">…</p>
       <p id="status-zeit" class="statuskarte-zeile"></p>
     </section>
 
     <section aria-labelledby="setzen-titel">
-      <h2 id="setzen-titel" class="abschnitt">Status setzen</h2>
+      <h2 id="setzen-titel" class="abschnitt" data-t="status.setzen">Status setzen</h2>
       <div class="farbwahl">
         <button type="button" class="farbe" data-farbe="gruen" aria-pressed="false">
           <span class="scheibe scheibe-gruen" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-8.5"/></svg>
           </span>
-          <span class="farbe-text"><span class="farbe-name">Frei</span><span class="farbe-info">Reinkommen ohne Fragen</span></span>
+          <span class="farbe-text"><span class="farbe-name" data-t="farbe.gruen">Frei</span><span class="farbe-info" data-t="farbe.gruen.info">Reinkommen ohne Fragen</span></span>
           <svg class="haken" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg>
         </button>
         <button type="button" class="farbe" data-farbe="gelb" aria-pressed="false">
           <span class="scheibe scheibe-gelb" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M9.2 9a3 3 0 1 1 4.5 2.6c-1 .6-1.7 1.3-1.7 2.6"/><path d="M12 18v.1"/></svg>
           </span>
-          <span class="farbe-text"><span class="farbe-name">Bitte fragen</span><span class="farbe-info">Anfrage kommt auf dieses Gerät</span></span>
+          <span class="farbe-text"><span class="farbe-name" data-t="farbe.gelb">Bitte fragen</span><span class="farbe-info" data-t="farbe.gelb.info">Anfrage kommt auf dieses Gerät</span></span>
           <svg class="haken" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg>
         </button>
         <button type="button" class="farbe" data-farbe="rot" aria-pressed="false">
           <span class="scheibe scheibe-rot" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>
           </span>
-          <span class="farbe-text"><span class="farbe-name">Nicht stören</span><span class="farbe-info">Anfragen bleiben möglich</span></span>
+          <span class="farbe-text"><span class="farbe-name" data-t="farbe.rot">Nicht stören</span><span class="farbe-info" data-t="farbe.rot.info">Anfragen bleiben möglich</span></span>
           <svg class="haken" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg>
         </button>
       </div>
     </section>
 
     <section aria-labelledby="dauer-titel">
-      <h2 id="dauer-titel" class="abschnitt">Automatisch zurück auf Frei</h2>
+      <h2 id="dauer-titel" class="abschnitt" data-t="dauer.titel">Automatisch zurück auf Frei</h2>
       <div class="dauerwahl" role="group" aria-labelledby="dauer-titel">
-        <button type="button" class="dauer" data-dauer="0" aria-pressed="false">Aus</button>
+        <button type="button" class="dauer" data-dauer="0" aria-pressed="false" data-t="dauer.aus">Aus</button>
         <button type="button" class="dauer" data-dauer="1800" aria-pressed="false">30 Min</button>
         <button type="button" class="dauer" data-dauer="3600" aria-pressed="false">1 Std</button>
         <button type="button" class="dauer" data-dauer="7200" aria-pressed="false">2 Std</button>
@@ -97,42 +97,50 @@
     </section>
 
     <details class="einstellungen">
-      <summary>Einstellungen</summary>
+      <summary data-t="einstellungen.titel">Einstellungen</summary>
+      <div class="einstellung">
+        <label for="sprache-app" data-t="einstellungen.sprache">Sprache der App</label>
+        <select id="sprache-app" class="auswahl"></select>
+      </div>
+      <div class="einstellung">
+        <label for="sprache-display" data-t="einstellungen.display_sprache">Sprache am Display</label>
+        <select id="sprache-display" class="auswahl"></select>
+      </div>
       <div class="einstellung">
         <label class="schalter">
           <input id="ton-an" type="checkbox">
-          <span>Ton bei Anfrage</span>
+          <span data-t="einstellungen.ton">Ton bei Anfrage</span>
         </label>
-        <button id="ton-test" type="button" class="knopf knopf-klein">Ton testen</button>
+        <button id="ton-test" type="button" class="knopf knopf-klein" data-t="einstellungen.ton_testen">Ton testen</button>
       </div>
-      <p class="kleintext">Der Ton spielt nur, solange die App offen ist.</p>
+      <p class="kleintext" data-t="einstellungen.ton_info">Der Ton spielt nur, solange die App offen ist.</p>
       <div class="einstellung">
-        <span>Mitteilungen bei Anfrage</span>
+        <span data-t="push.titel">Mitteilungen bei Anfrage</span>
         <button id="push-schalter" type="button" class="knopf knopf-klein">Einschalten</button>
       </div>
       <p id="push-info" class="kleintext"></p>
       <div id="push-test-zeile" class="einstellung" hidden>
-        <span>Test-Mitteilung</span>
-        <button id="push-test" type="button" class="knopf knopf-klein">Senden</button>
+        <span data-t="push.test">Test-Mitteilung</span>
+        <button id="push-test" type="button" class="knopf knopf-klein" data-t="push.senden">Senden</button>
       </div>
       <div class="einstellung">
         <label class="schalter">
           <input id="nacht-an" type="checkbox">
-          <span>Nachtruhe am Display</span>
+          <span data-t="nacht.titel">Nachtruhe am Display</span>
         </label>
       </div>
       <div class="zeitwahl">
-        <label>von <input id="nacht-von" type="time" required></label>
-        <label>bis <input id="nacht-bis" type="time" required></label>
+        <label><span data-t="nacht.von">von</span> <input id="nacht-von" type="time" required></label>
+        <label><span data-t="nacht.bis">bis</span> <input id="nacht-bis" type="time" required></label>
       </div>
       <p id="nacht-info" class="kleintext"></p>
       <div class="einstellung">
-        <span>Firmware</span>
+        <span data-t="einstellungen.firmware">Firmware</span>
         <span id="firmware-text" class="kleintext rechts">unbekannt</span>
       </div>
       <div class="einstellung">
-        <span>App-Schlüssel</span>
-        <button id="abmelden" type="button" class="knopf knopf-klein">Ändern</button>
+        <span data-t="einstellungen.schluessel">App-Schlüssel</span>
+        <button id="abmelden" type="button" class="knopf knopf-klein" data-t="einstellungen.aendern">Ändern</button>
       </div>
     </details>
   </main>
@@ -141,18 +149,18 @@
   <div id="anfrage" class="anfrage" role="alertdialog" aria-modal="true"
        aria-labelledby="anfrage-titel" aria-describedby="anfrage-info" hidden>
     <div class="anfrage-inhalt">
-      <p class="pille pille-dunkel">Anfrage an der Tür</p>
+      <p class="pille pille-dunkel" data-t="anfrage.pille">Anfrage an der Tür</p>
       <span class="scheibe scheibe-gelb scheibe-gross" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
       </span>
-      <h2 id="anfrage-titel" class="titel titel-gross">Jemand möchte rein</h2>
+      <h2 id="anfrage-titel" class="titel titel-gross" data-t="anfrage.titel">Jemand möchte rein</h2>
       <p id="anfrage-info" class="text"></p>
       <div class="balken" aria-hidden="true"><div id="anfrage-balken" class="balken-fuellung"></div></div>
       <p id="anfrage-rest" class="kleintext"></p>
     </div>
     <div class="anfrage-knoepfe">
-      <button id="antwort-ja" type="button" class="knopf knopf-gross knopf-ja">Ja, herein</button>
-      <button id="antwort-nein" type="button" class="knopf knopf-gross knopf-nein">Jetzt nicht</button>
+      <button id="antwort-ja" type="button" class="knopf knopf-gross knopf-ja" data-t="anfrage.ja">Ja, herein</button>
+      <button id="antwort-nein" type="button" class="knopf knopf-gross knopf-nein" data-t="anfrage.nein">Jetzt nicht</button>
     </div>
   </div>
 

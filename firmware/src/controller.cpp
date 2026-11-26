@@ -9,6 +9,7 @@
 #include "hub_client.h"
 #include "ota.h"
 #include "panel.h"
+#include "texts.h"
 #include "ui.h"
 
 namespace controller {
@@ -35,7 +36,7 @@ uint32_t requestSentMs = 0;
 uint32_t requestEndMs = 0;
 bool cancelWhenConfirmed = false;
 
-const char *shownDetail = nullptr;
+texts::Id shownDetail = texts::Id::None;
 
 credentials::Values access;
 
@@ -214,6 +215,10 @@ void onMessage(JsonDocument &message) {
             clearRequest();
             showStatus();
         }
+    } else if (strcmp(type, "sprache") == 0) {
+        if (texts::setLanguage(message["sprache"] | "en")) {
+            ui::refreshTexts();
+        }
     } else if (strcmp(type, "nacht") == 0) {
         nightActive = message["aktiv"] | false;
         updatePanel();
@@ -286,9 +291,9 @@ void updateConnectingDetail() {
     if (hasStatus) {
         return;
     }
-    const char *detail = !credentials::complete(access) ? "WLAN-Daten fehlen"
-                         : hub::wifiConnected()          ? "mit dem Hub"
-                                                         : "mit dem WLAN";
+    const texts::Id detail = !credentials::complete(access) ? texts::Id::MissingCredentials
+                             : hub::wifiConnected()          ? texts::Id::ConnectingHub
+                                                             : texts::Id::ConnectingWifi;
     if (detail != shownDetail) {
         shownDetail = detail;
         ui::setConnectingDetail(detail);
@@ -321,6 +326,7 @@ void updateOverlay() {
 }  // namespace
 
 void begin() {
+    texts::begin();
     ui::init(onTap);
     access = credentials::load();
     hub::begin(access, onMessage, onConnection);

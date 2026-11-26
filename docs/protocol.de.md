@@ -1,5 +1,7 @@
 # Nachrichten zwischen Display, Hub und App
 
+[English](protocol.md) | Deutsch
+
 Display und App sprechen nie direkt miteinander. Beide halten eine WebSocket-Verbindung
 zum Hub, der Hub hält den Zustand und verteilt jede Änderung an alle.
 
@@ -15,8 +17,8 @@ zum Hub, der Hub hält den Zustand und verteilt jede Änderung an alle.
   mit Code 4000.
 - Lebenszeichen: Der Client schickt alle 30 Sekunden den Text `ping`, der Hub antwortet
   `pong`. Ohne Lebenszeichen für 75 Sekunden gilt das Display als offline.
-- Nach dem Verbinden schickt der Hub sofort `status`, eine laufende `anfrage` und
-  `nacht`, an das Display zusätzlich `firmware`, an die App `push_schluessel` und
+- Nach dem Verbinden schickt der Hub sofort `status`, eine laufende `anfrage`, `nacht`
+  und `sprache`, an das Display zusätzlich `firmware`, an die App `push_schluessel` und
   `geraet`. Nach einem Neustart des Displays ist der Zustand damit sofort wieder da.
 
 Alle anderen Nachrichten sind JSON-Objekte mit dem Feld `typ`. Zeiten sind Millisekunden
@@ -29,6 +31,7 @@ seit 1970 (Unix-Zeit), Farben sind `gruen`, `gelb` oder `rot`.
 | `status_setzen` | `farbe`, `dauer_s` (Sekunden oder `null`) | Setzt die Ampel. Mit `dauer_s` springt sie danach von selbst auf Grün. Bleibt die Farbe gleich, ändert sich nur die Dauer, `seit` bleibt stehen. |
 | `antwort` | `id`, `ja` (`true` oder `false`) | Beantwortet die laufende Anfrage. |
 | `nacht_setzen` | `an`, `von`, `bis` (`"22:00"`), `zeitzone` (IANA, etwa `Europe/Berlin`) | Stellt die Nachtruhe des Displays ein. `von` und `bis` sind Ortszeit an der Tür und dürfen über Mitternacht reichen, aber nicht gleich sein. |
+| `sprache_setzen` | `sprache` (Kürzel nach ISO 639-1, etwa `de`) | Stellt die Sprache am Display um. Die App hat ihre eigene Sprache je Gerät. |
 | `push_anmelden` | `abo` im Format von `PushSubscription.toJSON()` | Meldet dieses Gerät für Push an. Die App schickt das bei jedem Verbindungsaufbau, der Hub merkt sich höchstens 10 Geräte. |
 | `push_abmelden` | `endpoint` | Meldet das Gerät ab. |
 | `push_test` | `endpoint`, `verzoegerung_s` (0 bis 10) | Schickt nach der Wartezeit eine Test-Mitteilung an dieses Gerät. |
@@ -52,6 +55,7 @@ seit 1970 (Unix-Zeit), Farben sind `gruen`, `gelb` oder `rot`.
 | `abbruch` | `id` | Das Display hat die Anfrage abgebrochen. |
 | `geraet` | `online`, `zuletzt`, `strom`, `akku_prozent`, `firmware`, `firmware_neu` | Nur an die App: Zustand des Displays. `firmware_neu` ist die Version, die der Hub anbietet. |
 | `nacht` | `an`, `von`, `bis`, `zeitzone`, `aktiv`, `wechsel` | Einstellung der Nachtruhe, ob gerade Nacht ist und wann das wechselt. Kommt bei jeder Änderung und an jedem Wechsel. |
+| `sprache` | `sprache` | Sprache am Display, Standard `de`. Kommt bei jeder Änderung. Ein Kürzel, das die Firmware nicht kennt, zeigt sie auf Englisch. |
 | `firmware` | `version`, `md5` | Nur an das Display: Diese Firmware liegt zum Update bereit. |
 | `push_schluessel` | `schluessel` | Nur an die App: öffentlicher VAPID-Schlüssel des Hubs, base64url. |
 | `push_status` | `endpoint`, `aktiv` | Nur an den Absender: Antwort auf `push_anmelden` und `push_abmelden`. |
@@ -86,6 +90,9 @@ Google, Mozilla und Microsoft.
 Anfrage und verpasste Anfrage tragen das Thema `anfrage`. Ist die Anfrage noch nicht
 zugestellt, wenn sie verfällt, ersetzt der Push-Dienst sie durch die verpasste.
 Meldet der Push-Dienst 404 oder 410, vergisst der Hub das Abo.
+
+Der Inhalt enthält keinen Text. Der Service Worker schreibt die Mitteilung in der
+Sprache, die auf dem Gerät in der App gewählt ist.
 
 ## Update über WLAN
 

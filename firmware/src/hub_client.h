@@ -5,7 +5,7 @@
 #include "credentials.h"
 
 // Verbindung zum Hub: WLAN und WebSocket mit TLS.
-// Nachrichten sind in docs/protokoll.md beschrieben.
+// Nachrichten sind in docs/protocol.md beschrieben.
 namespace hub {
 
 using MessageHandler = void (*)(JsonDocument &message);

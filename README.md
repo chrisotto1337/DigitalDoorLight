@@ -1,175 +1,185 @@
 # DigitalDoorLight
 
-Eine Türampel: Ein LILYGO T-Display S3 AMOLED an der Tür zeigt Grün, Gelb oder Rot.
-Gesteuert wird es vom iPhone. Wer vor der Tür steht, kann per Tipp auf das Display
-anfragen, ob er rein darf.
+English | [Deutsch](README.de.md)
 
-## Stand
+A traffic light for your door: a LILYGO T-Display S3 AMOLED next to the door shows
+green, yellow or red. You set it from your iPhone. Whoever stands at the door can tap
+the display to ask whether they may come in, and you answer yes or no in the app.
 
-Meilenstein 1 von 8 ist erledigt: Das Display zeigt alle sechs Zustände, noch ohne WLAN und App.
-Meilenstein 2 ist erledigt: Der Hub läuft unter
-https://tuerampel-hub.chris-otto.workers.dev, die Testseite unter `/test`.
-Einrichtung und Betrieb: [hub/README.md](hub/README.md).
-Meilenstein 3 ist erledigt: Das Display hängt am Hub und zeigt den Status, den die App
-setzt.
-Meilenstein 4 bis 6 sind erledigt: Die App läuft unter
-https://tuerampel-hub.chris-otto.workers.dev auf dem iPhone und im Browser am PC,
-steuert die Ampel und beantwortet Anfragen. Anfragen kommen als Push-Mitteilung, auch
-bei geschlossener App. Einschalten: [hub/README.md](hub/README.md#mitteilungen).
-Am iPhone getestet am 16.11.2026.
-Meilenstein 7 ist gebaut: Nachtruhe, Pixelversatz und Updates über WLAN. Der Test am
-Gerät steht aus.
+## Status
 
-![Die sechs Screens](docs/m1-screens.png)
+Milestones 1 to 7 are done and tested on the device. App and display speak German and
+English, more languages can be added (see "Languages").
 
-Das Bild stammt aus einem Rendering des Firmware-Codes am Rechner. Am Gerät
-getestet am 15.11.2026: Anzeige, Tipp und Countdown laufen.
+- Hub and app: https://tuerampel-hub.chris-otto.workers.dev, test page at `/test`.
+  Setup and operation: [hub/README.md](hub/README.md).
+- Turning on push notifications: [hub/README.md](hub/README.md#notifications).
+- Messages between display, hub and app: [docs/protocol.md](docs/protocol.md).
 
-Neu in M3: Verbindungsaufbau, laufende Anfrage, keine Antwort und die Anzeige
-ohne Verbindung.
+![All screens in English](docs/screens-en.png)
 
-![Neue Screens in M3](docs/m3-screens.png)
+The image is rendered from the firmware code on a computer. From left: connecting,
+free, please ask, do not disturb, request sent, come in, not now, no answer, update,
+and do not disturb without a connection.
 
-| Nr. | Ziel | Stand |
+| No. | Goal | Status |
 | --- | --- | --- |
-| M1 | Display zeigt alle Zustände | erledigt |
-| M2 | Cloud-Hub steht | erledigt |
-| M3 | Display hängt am Hub | erledigt |
-| M4 | iPhone-App steuert die Ampel | erledigt |
-| M5 | Anfrage bei offener App | erledigt |
-| M6 | Push-Mitteilung | erledigt |
-| M7 | Dauerbetrieb an der Tür | gebaut, Test am Gerät offen |
-| M8 | Akku als Puffer | offen |
+| M1 | Display shows all states | done |
+| M2 | Cloud hub is running | done |
+| M3 | Display is connected to the hub | done |
+| M4 | iPhone app controls the light | done |
+| M5 | Requests while the app is open | done |
+| M6 | Push notifications | done |
+| M7 | Permanent operation at the door | done |
+| M8 | Battery as backup | open |
+| Extra | German and English in app and display | built, test pending |
 
 ## Hardware
 
-- LILYGO T-Display S3 AMOLED, 1,91 Zoll, 240 x 536 Pixel, Touch-Version
-- USB-C-Kabel mit Datenleitung
+- LILYGO T-Display S3 AMOLED, 1.91 inch, 240 x 536 pixels, touch version
+- USB-C cable that carries data
 
-## Firmware aufspielen
+## Flashing the firmware
 
-1. [VS Code](https://code.visualstudio.com) installieren, darin die Erweiterung
-   "PlatformIO IDE".
-2. Dieses Repository klonen und in VS Code den Ordner `firmware` öffnen, nicht das
-   Hauptverzeichnis.
-3. Im Ordner `firmware/include` die Datei `secrets.example.h` kopieren, die Kopie
-   `secrets.h` nennen und darin WLAN-Name, WLAN-Passwort und den Display-Schlüssel
-   eintragen. Der Schlüssel ist derselbe wie im GitHub-Secret `HUB_DEVICE_KEY`.
-   `secrets.h` kommt nicht ins Repository.
-4. Das Board per USB-C anschließen.
-5. In der PlatformIO-Leiste unten auf den Pfeil "Upload" klicken. Der erste Lauf
-   lädt Compiler und Bibliotheken und dauert einige Minuten.
+1. Install [VS Code](https://code.visualstudio.com) and the "PlatformIO IDE" extension.
+2. Clone this repository and open the `firmware` folder in VS Code, not the top folder.
+3. In `firmware/include`, copy `secrets.example.h` to `secrets.h` and enter the Wi-Fi
+   name, the Wi-Fi password and the display key. The key is the same as in the GitHub
+   secret `HUB_DEVICE_KEY`. `secrets.h` never goes into the repository.
+4. Connect the board with USB-C.
+5. Click the "Upload" arrow in the PlatformIO bar at the bottom. The first run
+   downloads compiler and libraries and takes a few minutes.
 
-Auf der Kommandozeile geht dasselbe mit `pio run -t upload` im Ordner `firmware`.
+On the command line, `pio run -t upload` in the `firmware` folder does the same.
 
-Beim ersten Start speichert das Board WLAN und Display-Schlüssel aus `secrets.h` in
-seinem Flash. Danach braucht es kein Kabel mehr: Jede Änderung an `firmware/` auf
-`main` baut GitHub, der Hub bietet sie an, das Display holt sie sich über WLAN. Die
-Firmware von GitHub enthält keine Geheimnisse, das Board nimmt seine gespeicherten.
+On first start the board stores Wi-Fi and display key from `secrets.h` in its flash.
+After that it needs no cable: every change to `firmware/` on `main` is built by
+GitHub, the hub offers it, and the display downloads it over Wi-Fi. Firmware built by
+GitHub contains no secrets, the board uses the ones it stored.
 
-Ein eigener Build mit nicht eingecheckten Änderungen heißt zum Beispiel
-`a1b2c3d4e5+lokal`. So eine Firmware ersetzt das Board nicht von selbst, bis wieder
-eine saubere Fassung per Kabel draufkommt.
+A local build with uncommitted changes is named like `a1b2c3d4e5+lokal`. The board
+does not replace such a firmware by itself until a clean version is flashed by cable.
 
-## Was die Firmware tut
+## What the firmware does
 
-- Nach dem Start erscheint "Verbinde mit dem WLAN", dann "mit dem Hub". Sobald der
-  Hub antwortet, zeigt das Display den aktuellen Status.
-- Ändert die App oder die Testseite den Status, folgt das Display sofort.
-- Bei Gelb oder Rot schickt ein Tipp aufs Display eine Anfrage. Der BOOT-Taster auf
-  der Platine wirkt wie ein Tipp.
-- Während der Anfrage läuft ein Countdown von 30 Sekunden. "Abbrechen" unten bricht
-  sie ab, ein Tipp auf den Rest des Displays nicht.
-- Die Antwort erscheint als "Herein!" oder "Jetzt nicht", ohne Antwort als
-  "Keine Antwort". Nach 6 Sekunden oder einem Tipp kehrt das Display zum Status zurück.
-- Ohne Verbindung zeigt das Symbol oben rechts ein durchgestrichenes WLAN, das Feld
-  unten sagt "Offline, bitte klopfen". Die Verbindung baut sich von selbst neu auf.
-- Nachtruhe: In der Zeit, die in der App eingestellt ist, standardmäßig 22 bis 7 Uhr,
-  bleibt das Display dunkel. Der erste Tipp weckt es für 10 Sekunden, erst der zweite
-  fragt an. Während einer Anfrage bleibt es an.
-- Gegen Einbrennen wandert der Inhalt alle 2 Minuten um 4 Pixel.
-- Für den Betrieb an einer Powerbank zieht das Board alle 10 Sekunden für 1 Sekunde
-  mehr Strom, damit sie nicht abschaltet. Unsichtbar, auch nachts.
-- Bietet der Hub eine neue Firmware an, lädt das Display sie, sobald keine Anfrage
-  läuft, und startet neu. Am Tag zeigt es dabei "Update" mit Fortschritt, nachts
-  bleibt es dunkel. Erreicht die neue Firmware den Hub nicht binnen 5 Minuten, kehrt
-  das Board zur alten zurück. Nach drei Fehlschlägen lässt es diese Version aus.
+- After start it shows "One moment, connecting to Wi-Fi", then "connecting to the
+  hub". Once the hub answers, the display shows the current status.
+- When the app or the test page changes the status, the display follows immediately.
+- On yellow or red, a tap on the display sends a request. The BOOT button on the
+  board works like a tap.
+- During a request a 30 second countdown runs. "Cancel" at the bottom cancels it, a
+  tap anywhere else does not.
+- The answer shows as "Come in!" or "Not now", without an answer as "No answer".
+  After 6 seconds or a tap the display returns to the status.
+- Without a connection the icon at the top right shows a crossed-out Wi-Fi symbol and
+  the field at the bottom says "Offline, please knock". It reconnects by itself.
+- Quiet hours: during the time set in the app, 10 pm to 7 am by default, the display
+  stays dark. The first tap wakes it for 10 seconds, only the second one sends a
+  request. It stays on during a request.
+- Against burn-in the content moves by 4 pixels every 2 minutes.
+- For running from a power bank, the board draws more current for 1 second every 10
+  seconds so the power bank does not switch off. Invisible, also at night.
+- When the hub offers a new firmware, the display downloads it as soon as no request
+  is running and restarts. During the day it shows "Update" with progress, at night it
+  stays dark. If the new firmware cannot reach the hub within 5 minutes, the board
+  goes back to the old one. After three failures it skips that version.
+- Display texts come in the language set in the app.
 
-## Wenn etwas nicht klappt
+## Languages
 
-- **Upload findet das Board nicht:** BOOT-Taster gedrückt halten, USB-Kabel
-  einstecken, Taster loslassen, Upload wiederholen. Danach das Board einmal neu
-  einstecken.
-- **Bild steht auf dem Kopf:** In `firmware/include/config.h` den Wert
-  `DISPLAY_ROTATION` von 1 auf 3 ändern und neu aufspielen.
-- **Display bleibt schwarz:** Den seriellen Monitor in PlatformIO öffnen. Steht dort
-  "Display nicht erkannt", hat die Firmware das Board nicht als 1,91-Zoll-Touch-Modell
-  erkannt.
-- **Zu hell oder zu dunkel:** `DISPLAY_BRIGHTNESS` in derselben Datei, 0 bis 255.
-- **Bleibt bei "Verbinde mit dem WLAN":** WLAN-Name und Passwort in `secrets.h`
-  prüfen. Der ESP32 kann nur 2,4 GHz, kein 5-GHz-WLAN.
-- **Bleibt bei "Verbinde mit dem Hub":** Meist stimmt der Display-Schlüssel nicht.
-  Der serielle Monitor zeigt dann wiederholt "[hub] getrennt".
-- **Fehler beim Bauen "secrets.h fehlt":** Schritt 3 unter "Firmware aufspielen".
-- **Powerbank schaltet trotzdem ab:** In `config.h` `KEEPALIVE_INTERVAL_MS` verkleinern
-  oder `KEEPALIVE_PULSE_MS` vergrößern, höchstens 3000. Manche Powerbanks verlangen mehr
-  Strom, als das Board ohne Display ziehen kann, dann hilft nur ein Netzteil.
-- **Zeigt "WLAN-Daten fehlen":** Das Board hat noch nie eine Firmware mit `secrets.h`
-  bekommen. Einmal per Kabel aufspielen.
-- **Neues WLAN oder neuer Schlüssel:** `secrets.h` anpassen und einmal per Kabel
-  aufspielen, das Board überschreibt dann die gespeicherten Werte.
-- **Update kommt nicht an:** In der App unter Einstellungen zeigt "Firmware", welche
-  Version läuft und welche der Hub anbietet. Der serielle Monitor zeigt Zeilen mit
+App and display speak German and English.
+
+- **App:** On first start it uses the device language, otherwise English. Change it in
+  Settings, "App language". The choice applies per device, push notifications included.
+- **Display:** Settings, "Display language". The hub passes it on to the display, the
+  board remembers it.
+
+**Adding a language to the app:** In `hub/public/sprachen`, copy `de.json`, for example
+to `fr.json`, translate all texts and add the language to `index.json`. `{name}` are
+placeholders and stay as they are. Keys ending in `_one` and `_other` are singular and
+plural. `npm test` in the `hub` folder checks that nothing is missing.
+
+**Adding a language to the display:** In `firmware/src/texts.cpp`, add a table like
+`EN` and list it in `LANGUAGES`, then add the code to `DISPLAY_SPRACHEN` in
+`hub/public/app.js`. The fonts contain only ASCII and German umlauts. Characters like
+é or ñ need fonts regenerated with `firmware/tools/make_fonts.sh`.
+
+## Troubleshooting
+
+- **Upload does not find the board:** Hold the BOOT button, plug in the USB cable,
+  release the button, upload again. Afterwards unplug and replug the board once.
+- **Picture is upside down:** In `firmware/include/config.h`, change
+  `DISPLAY_ROTATION` from 1 to 3 and flash again.
+- **Display stays black:** Open the serial monitor in PlatformIO. If it says "Display
+  nicht erkannt", the firmware did not recognise the board as the 1.91 inch touch model.
+- **Too bright or too dark:** `DISPLAY_BRIGHTNESS` in the same file, 0 to 255.
+- **Stuck at "connecting to Wi-Fi":** Check Wi-Fi name and password in `secrets.h`.
+  The ESP32 only supports 2.4 GHz, not 5 GHz Wi-Fi.
+- **Stuck at "connecting to the hub":** Usually the display key is wrong. The serial
+  monitor then repeatedly shows "[hub] getrennt".
+- **Build error "secrets.h fehlt":** See step 3 under "Flashing the firmware".
+- **Power bank still switches off:** In `config.h`, lower `KEEPALIVE_INTERVAL_MS` or
+  raise `KEEPALIVE_PULSE_MS`, at most 3000. Some power banks need more current than the
+  board can draw without the display, then only a power supply helps.
+- **Shows "Wi-Fi details missing":** The board never received a firmware with
+  `secrets.h`. Flash once by cable.
+- **New Wi-Fi or new key:** Update `secrets.h` and flash once by cable, the board then
+  overwrites the stored values.
+- **Update does not arrive:** In the app, Settings, "Firmware" shows which version
+  runs and which one the hub offers. The serial monitor shows lines starting with
   "[ota]".
 
-## Aufbau des Repositories
+## Repository layout
 
 ```
 firmware/
-  platformio.ini        Build-Konfiguration
-  boards/               Board-Definition des Herstellers
-  include/config.h      Einstellungen: Ausrichtung, Helligkeit, Hub, Fristen
-  include/secrets.example.h  Vorlage für WLAN und Display-Schlüssel
-  include/lv_conf.h     LVGL-Konfiguration
-  src/main.cpp          Start, BOOT-Taster
-  src/controller.cpp    Ablauf: Status, Anfrage, Antwort, Offline, Nacht, Update
-  src/hub_client.cpp    WLAN und WebSocket zum Hub
-  src/credentials.cpp   WLAN und Schlüssel im Flash des Boards
-  src/ota.cpp           Update über WLAN mit Rückfall auf die alte Firmware
-  src/panel.cpp         Display an, aus, Helligkeit
-  src/keepalive.cpp     Strompuls, der eine Powerbank wach hält
-  src/ui.cpp, ui.h      Die Screens
-  src/fonts/            Erzeugte Schriften und Icons
-  lib/LilyGo_AMOLED/    Display- und Touch-Treiber des Herstellers
-  tools/make_fonts.sh   Erzeugt die Schriften neu
-  tools/version.py      Setzt die Firmware-Version aus git
+  platformio.ini        Build configuration
+  boards/               Board definition from the manufacturer
+  include/config.h      Settings: rotation, brightness, hub, timeouts
+  include/secrets.example.h  Template for Wi-Fi and display key
+  include/lv_conf.h     LVGL configuration
+  src/main.cpp          Start, BOOT button
+  src/controller.cpp    Flow: status, request, answer, offline, night, update
+  src/hub_client.cpp    Wi-Fi and WebSocket to the hub
+  src/credentials.cpp   Wi-Fi and key in the board's flash
+  src/ota.cpp           Update over Wi-Fi with fallback to the old firmware
+  src/panel.cpp         Display on, off, brightness
+  src/keepalive.cpp     Current pulse that keeps a power bank awake
+  src/texts.cpp         Display texts per language
+  src/ui.cpp, ui.h      The screens
+  src/fonts/            Generated fonts and icons
+  lib/LilyGo_AMOLED/    Display and touch driver from the manufacturer
+  tools/make_fonts.sh   Regenerates the fonts
+  tools/version.py      Sets the firmware version from git
 hub/
-  src/index.ts          Worker: Adressen, Schlüsselprüfung, Testseite
-  src/door.ts           Durable Object: Zustand, Fristen, Verteilung
-  src/protocol.ts       Nachrichten und ihre Prüfung
-  src/nacht.ts          Nachtruhe: Tag oder Nacht, nächster Wechsel
-  src/webpush.ts        Push-Mitteilungen
-  public/               Die App: HTML, JavaScript, CSS, Icons
-  test/                 Push, Nachtruhe, Ablauftest, Prüfung nach dem Ausrollen
-  README.md             Einrichtung bei Cloudflare
-.github/workflows/      Tests, Firmware bauen, Hub mit Firmware ausrollen
-docs/protokoll.md       Nachrichten zwischen Display, Hub und App
-docs/                   Bilder
+  src/index.ts          Worker: routes, key check, test page
+  src/door.ts           Durable Object: state, timeouts, distribution
+  src/protocol.ts       Messages and their validation
+  src/nacht.ts          Quiet hours: day or night, next change
+  src/webpush.ts        Push notifications
+  public/               The app: HTML, JavaScript, CSS, icons
+  public/sprachen/      App texts per language
+  test/                 Languages, push, quiet hours, flow test, post-deploy check
+  README.md             Cloudflare setup (README.de.md in German)
+.github/workflows/      Tests, firmware build, deploying the hub with the firmware
+docs/protocol.md        Messages between display, hub and app (protocol.de.md in German)
+docs/                   Images
 ```
 
-Die App liegt in `hub/public`, der Hub liefert sie aus.
+The app lives in `hub/public`, the hub serves it. Code and code comments are in
+German.
 
-## Verwendete Software
+## Software used
 
-| Teil | Lizenz |
+| Part | License |
 | --- | --- |
 | [LVGL](https://github.com/lvgl/lvgl) 9.6.0 | MIT |
-| [LilyGo-AMOLED-Series](https://github.com/Xinyuan-LilyGO/LilyGo-AMOLED-Series), Kopie in `firmware/lib` | MIT |
+| [LilyGo-AMOLED-Series](https://github.com/Xinyuan-LilyGO/LilyGo-AMOLED-Series), copy in `firmware/lib` | MIT |
 | [SensorLib](https://github.com/lewisxhe/SensorLib) 0.5.1 | MIT |
 | [arduinoWebSockets](https://github.com/links2004/arduinoWebSockets) 2.7.2 | LGPL 2.1 |
 | [ArduinoJson](https://github.com/bblanchon/ArduinoJson) 7.4.3 | MIT |
-| Schrift [Space Grotesk](https://github.com/floriankarsten/space-grotesk) | SIL Open Font License 1.1 |
-| Schrift [Inter](https://github.com/rsms/inter) | SIL Open Font License 1.1 |
+| Font [Space Grotesk](https://github.com/floriankarsten/space-grotesk) | SIL Open Font License 1.1 |
+| Font [Inter](https://github.com/rsms/inter) | SIL Open Font License 1.1 |
 | [Tabler Icons](https://github.com/tabler/tabler-icons) | MIT |
-| [Wrangler](https://github.com/cloudflare/workers-sdk) 4.162.0, nur zum Bauen | MIT oder Apache 2.0 |
-| [http_ece](https://github.com/martinthomson/encrypted-content-encoding) 1.2.1, nur im Test | MIT |
+| [Wrangler](https://github.com/cloudflare/workers-sdk) 4.162.0, build only | MIT or Apache 2.0 |
+| [http_ece](https://github.com/martinthomson/encrypted-content-encoding) 1.2.1, tests only | MIT |

@@ -309,7 +309,9 @@ async function client(name, rolle) {
   }
   assert.deepEqual(
     gruss.map((n) => n.typ).filter((t) => t !== "anfrage"),
-    rolle === "app" ? ["status", "nacht", "push_schluessel", "geraet"] : ["status", "nacht", "firmware"],
+    rolle === "app"
+      ? ["status", "nacht", "sprache", "push_schluessel", "geraet"]
+      : ["status", "nacht", "sprache", "firmware"],
     `${name}: Begruessung in falscher Reihenfolge`,
   );
   return c;
@@ -631,6 +633,25 @@ async function main() {
     assert.match((await display.warte("fehler")).grund, /firmware/);
   });
 
+  // ---------- Sprache am Display ----------
+
+  await test("Display-Sprache: Standard Deutsch, setzen, pruefen", async () => {
+    assert.equal(display.start.sprache.sprache, "de");
+    assert.equal(appA.start.sprache.sprache, "de");
+    appA.leeren();
+    for (const falsch of ["deutsch", "EN", "", 1]) {
+      appA.senden({ typ: "sprache_setzen", sprache: falsch });
+      assert.match((await appA.warte("fehler")).grund, /sprache/);
+    }
+    display.leeren();
+    display.senden({ typ: "sprache_setzen", sprache: "en" });
+    assert.match((await display.warte("fehler")).grund, /nicht erlaubt/);
+    appB.leeren();
+    appA.senden({ typ: "sprache_setzen", sprache: "en" });
+    assert.equal((await display.warte("sprache")).sprache, "en");
+    assert.equal((await appB.warte("sprache")).sprache, "en");
+  });
+
   // ---------- Nachtruhe ----------
 
   await test("Begruessung enthaelt die Nachtruhe", async () => {
@@ -746,6 +767,7 @@ async function main() {
     assert.equal(app.start.push.schluessel, pushSchluessel, "Push-Schluessel muss bleiben");
     assert.equal(app.start.geraet.firmware, "abc1234+lokal", "Firmware des Displays muss bleiben");
     assert.equal(app.start.nacht.von, "22:00");
+    assert.equal(app.start.sprache.sprache, "en", "Display-Sprache muss bleiben");
     await app.schliessen();
   });
 

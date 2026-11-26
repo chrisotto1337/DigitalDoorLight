@@ -1,4 +1,4 @@
-// Nachrichten zwischen Display, Hub und App. Beschreibung: docs/protokoll.md
+// Nachrichten zwischen Display, Hub und App. Beschreibung: docs/protocol.md
 
 import { istUhrzeit, istZeitzone, type NachtEinstellung } from "./nacht";
 import { erlaubterEndpunkt, type PushAbo } from "./webpush";
@@ -22,6 +22,7 @@ export type ClientNachricht =
   | { typ: "abbruch"; id: string }
   | { typ: "geraet"; strom: Strom; akku_prozent: number | null; firmware: string | null }
   | ({ typ: "nacht_setzen" } & NachtEinstellung)
+  | { typ: "sprache_setzen"; sprache: string }
   | { typ: "push_anmelden"; abo: PushAbo }
   | { typ: "push_abmelden"; endpoint: string }
   | { typ: "push_test"; endpoint: string; verzoegerung_s: number };
@@ -33,6 +34,7 @@ const ERLAUBT: Record<ClientNachricht["typ"], Rolle> = {
   abbruch: "display",
   geraet: "display",
   nacht_setzen: "app",
+  sprache_setzen: "app",
   push_anmelden: "app",
   push_abmelden: "app",
   push_test: "app",
@@ -60,6 +62,8 @@ export type HubNachricht =
       firmware_neu: string | null;
     }
   | ({ typ: "nacht"; aktiv: boolean; wechsel: number | null } & NachtEinstellung)
+  // Sprache der Texte am Display. Die App hat ihre eigene, je Geraet.
+  | { typ: "sprache"; sprache: string }
   | { typ: "firmware"; version: string; md5: string }
   | { typ: "push_schluessel"; schluessel: string }
   | { typ: "push_status"; endpoint: string; aktiv: boolean }
@@ -79,6 +83,11 @@ function istObjekt(wert: unknown): wert is Record<string, unknown> {
 
 function istId(wert: unknown): wert is string {
   return typeof wert === "string" && wert.length > 0 && wert.length <= MAX_ID_LAENGE;
+}
+
+// Sprachkuerzel nach ISO 639-1, etwa "de"
+export function istSprache(wert: unknown): wert is string {
+  return typeof wert === "string" && /^[a-z]{2}$/.test(wert);
 }
 
 // Kennung einer Firmware, etwa "a1b2c3d" oder "a1b2c3d+lokal"
@@ -190,6 +199,14 @@ export function pruefeNachricht(
         return { ok: false, grund: "firmware muss null oder eine Versionskennung sein" };
       }
       return { ok: true, nachricht: { typ, strom: daten.strom, akku_prozent: akku, firmware } };
+    }
+    case "sprache_setzen": {
+      // Welche Sprachen das Display kann, weiss nur die Firmware. Eine unbekannte
+      // zeigt sie auf Englisch.
+      if (!istSprache(daten.sprache)) {
+        return { ok: false, grund: "sprache muss ein Sprachkuerzel wie de oder en sein" };
+      }
+      return { ok: true, nachricht: { typ, sprache: daten.sprache } };
     }
     case "nacht_setzen": {
       if (typeof daten.an !== "boolean") {

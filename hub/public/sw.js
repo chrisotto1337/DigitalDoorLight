@@ -2,11 +2,17 @@
 // Hält die App-Dateien für einen schnellen Start bereit, zeigt Push-Mitteilungen
 // und öffnet die App beim Tipp auf eine Mitteilung.
 
-const CACHE = "tuerampel-v2";
+const CACHE = "tuerampel-v3";
+// Gehört der App (i18n.js), hier steht die gewählte Sprache. Bleibt beim Aufräumen.
+const EINSTELLUNGEN = "tuerampel-einstellungen";
 const DATEIEN = [
   "/",
   "/app.js",
+  "/i18n.js",
   "/app.css",
+  "/sprachen/index.json",
+  "/sprachen/de.json",
+  "/sprachen/en.json",
   "/manifest.webmanifest",
   "/fonts/space-grotesk-700.woff2",
   "/icons/icon-192.png",
@@ -21,7 +27,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       for (const name of await caches.keys()) {
-        if (name !== CACHE) await caches.delete(name);
+        if (name !== CACHE && name !== EINSTELLUNGEN) await caches.delete(name);
       }
       await self.clients.claim();
     })(),
@@ -55,11 +61,46 @@ self.addEventListener("fetch", (event) => {
 
 // ---------- Push ----------
 
-function uhrzeit(ms) {
-  return new Date(ms).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+// Texte in der Sprache, die in der App gewählt ist. Ohne die Datei gilt Deutsch.
+const REFERENZ = {
+  "app.name": "Türampel",
+  "mitteilung.anfrage_titel": "Anfrage an der Tür",
+  "mitteilung.anfrage_text": "Jemand möchte rein. Tippen zum Antworten.",
+  "mitteilung.verpasst_titel": "Verpasste Anfrage",
+  "mitteilung.verpasst_text": "Um {uhrzeit} wollte jemand rein.",
+  "mitteilung.verpasst_text_ohne_zeit": "Jemand wollte rein.",
+  "mitteilung.test_text": "Test-Mitteilung. So kommt eine Anfrage an.",
+  "mitteilung.sonstiges": "Neues von der Tür",
+};
+
+async function sprachLaden() {
+  let code = "de";
+  try {
+    const gespeichert = await (await caches.open(EINSTELLUNGEN)).match("/__einstellungen/sprache");
+    if (gespeichert) code = (await gespeichert.text()).trim();
+  } catch {
+    // Standard bleibt
+  }
+  let texte = {};
+  if (/^[a-z]{2}$/.test(code) && code !== "de") {
+    const pfad = `/sprachen/${code}.json`;
+    try {
+      const antwort = (await caches.match(pfad)) ?? (await fetch(pfad));
+      if (antwort.ok) texte = await antwort.json();
+    } catch {
+      // dann Deutsch
+    }
+  }
+  const t = (schluessel, werte = {}) =>
+    (texte[schluessel] ?? REFERENZ[schluessel] ?? schluessel).replace(/\{(\w+)\}/g, (ganz, name) =>
+      name in werte ? String(werte[name]) : ganz,
+    );
+  const uhrzeit = (ms) => new Date(ms).toLocaleTimeString(code, { hour: "2-digit", minute: "2-digit" });
+  return { t, uhrzeit };
 }
 
 async function mitteilungZeigen(d) {
+  const { t, uhrzeit } = await sprachLaden();
   // Ist die App gerade vorn, klingelt sie selbst. Die Mitteilung kommt trotzdem,
   // Safari entzieht sonst die Erlaubnis.
   const fenster = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
@@ -73,9 +114,9 @@ async function mitteilungZeigen(d) {
       } catch {
         // Nicht jeder Browser kennt Zahlen am App-Symbol
       }
-      return self.registration.showNotification("Anfrage an der Tür", {
+      return self.registration.showNotification(t("mitteilung.anfrage_titel"), {
         ...basis,
-        body: "Jemand möchte rein. Tippen zum Antworten.",
+        body: t("mitteilung.anfrage_text"),
         tag: "anfrage",
         renotify: true,
         requireInteraction: true,
@@ -83,23 +124,26 @@ async function mitteilungZeigen(d) {
 
     case "verpasst":
       // Ersetzt die Anfrage still. Kam die gar nicht an, meldet sie sich normal.
-      return self.registration.showNotification("Verpasste Anfrage", {
+      return self.registration.showNotification(t("mitteilung.verpasst_titel"), {
         ...basis,
-        body: typeof d.start === "number" ? `Um ${uhrzeit(d.start)} wollte jemand rein.` : "Jemand wollte rein.",
+        body:
+          typeof d.start === "number"
+            ? t("mitteilung.verpasst_text", { uhrzeit: uhrzeit(d.start) })
+            : t("mitteilung.verpasst_text_ohne_zeit"),
         tag: "anfrage",
         renotify: false,
       });
 
     case "test":
-      return self.registration.showNotification("Türampel", {
+      return self.registration.showNotification(t("app.name"), {
         ...basis,
         silent: false,
-        body: "Test-Mitteilung. So kommt eine Anfrage an.",
+        body: t("mitteilung.test_text"),
         tag: "test",
       });
 
     default:
-      return self.registration.showNotification("Türampel", { ...basis, body: "Neues von der Tür", tag: "sonstiges" });
+      return self.registration.showNotification(t("app.name"), { ...basis, body: t("mitteilung.sonstiges"), tag: "sonstiges" });
   }
 }
 

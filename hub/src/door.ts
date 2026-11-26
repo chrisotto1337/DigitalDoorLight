@@ -38,6 +38,8 @@ const VERPASST_TTL_S = 6 * 60 * 60;
 const PUSH_THEMA = "anfrage";
 
 const NACHT_SPEICHER = "nacht";
+const SPRACHE_SPEICHER = "sprache";
+const SPRACHE_STANDARD = "de";
 // Der Alarm zum Wechsel zwischen Tag und Nacht kommt knapp danach, nie davor.
 const NACHT_ALARM_PUFFER_MS = 1000;
 
@@ -80,6 +82,7 @@ export class Door extends DurableObject<Env> {
   private push: PushZustand = { vapid: null, kontakt: null, abos: [] };
   private vapidLaeuft: Promise<VapidSchluessel> | null = null;
   private nacht: NachtEinstellung = { ...NACHT_STANDARD };
+  private sprache = SPRACHE_STANDARD;
   // Zuletzt an alle gemeldet: Nacht ja oder nein. null nach einem Neustart.
   private nachtGemeldet: boolean | null = null;
 
@@ -100,6 +103,7 @@ export class Door extends DurableObject<Env> {
       if (nacht) {
         this.nacht = nacht;
       }
+      this.sprache = (await ctx.storage.get<string>(SPRACHE_SPEICHER)) ?? SPRACHE_STANDARD;
     });
   }
 
@@ -142,6 +146,7 @@ export class Door extends DurableObject<Env> {
       this.senden(server, anfrage);
     }
     this.senden(server, this.nachtNachricht(jetzt));
+    this.senden(server, { typ: "sprache", sprache: this.sprache });
 
     if (rolle === "display") {
       const firmware = this.firmwareNachricht();
@@ -262,6 +267,13 @@ export class Door extends DurableObject<Env> {
         this.zustand.geraet.firmware = n.firmware;
         await this.speichern();
         this.anRolle("app", this.geraetNachricht());
+        return;
+      }
+
+      case "sprache_setzen": {
+        this.sprache = n.sprache;
+        await this.ctx.storage.put(SPRACHE_SPEICHER, this.sprache);
+        this.anAlle({ typ: "sprache", sprache: this.sprache });
         return;
       }
 

@@ -59,6 +59,11 @@ int8_t percentFromMillivolts(uint16_t mv) {
 void begin() {
     analogSetPinAttenuation(ADC_PIN, ADC_11db);
     const uint16_t mv = read();
+    if (!config::BATTERY_INSTALLED) {
+        // Ohne Akku gilt immer Netzteil. Die Spannung nur zur Fehlersuche ausgeben.
+        Serial.printf("[strom] ohne Akku eingestellt, GPIO4 misst %u mV\n", mv);
+        return;
+    }
     current = mv >= config::USB_DETECT_MV ? Source::Usb : Source::Battery;
     smoothed = mv;
     measured = true;
@@ -70,6 +75,9 @@ void begin() {
 }
 
 bool loop() {
+    if (!config::BATTERY_INSTALLED) {
+        return false;
+    }
     const uint32_t now = millis();
     if (now - lastMeasureMs < config::MEASURE_INTERVAL_MS) {
         return false;

@@ -9,7 +9,7 @@ anfragen, ob er rein darf.
 ## Stand
 
 Meilenstein 1 bis 7 sind erledigt und am Gerät getestet. Meilenstein 8, der Akku als
-Puffer, ist gebaut, der Test mit Akku steht aus. App und Display sprechen
+Puffer, ist gebaut, aber standardmäßig aus (siehe "Laufzeit am Akku"). App und Display sprechen
 Deutsch und Englisch, weitere Sprachen lassen sich ergänzen (siehe "Sprachen").
 
 - Hub und App: https://tuerampel-hub.chris-otto.workers.dev, Testseite unter `/test`.
@@ -36,7 +36,7 @@ ohne Verbindung.
 | M5 | Anfrage bei offener App | erledigt |
 | M6 | Push-Mitteilung | erledigt |
 | M7 | Dauerbetrieb an der Tür | erledigt |
-| M8 | Akku als Puffer | gebaut, Test offen |
+| M8 | Akku als Puffer | gebaut, aus bis ein Akku eingebaut ist |
 | Zusatz | Deutsch und Englisch in App und Display | gebaut, Test offen |
 
 ## Hardware
@@ -108,8 +108,13 @@ senken das, wie weit, zeigt erst eine Messung. Grob geschätzt hält ein Akku mi
 1000 mAh einige Stunden bis etwa einen Tag. Der Akku ist ein Puffer für Stromausfall
 und Umstecken, kein Ersatz für das Netzteil.
 
-USB erkennt das Board an der Spannung an GPIO4: mit USB etwa 5 V, am Akku höchstens
-4,2 V. Den Ladestand kann es nur ohne USB messen.
+USB erkennt das Board an der Spannung an GPIO4: mit USB sollten es etwa 5 V sein, am
+Akku höchstens 4,2 V. Ohne angeschlossenen Akku klappt das nicht: An einer Powerbank
+hielt sich das Board für akkubetrieben und wurde dunkel. Der Akkubetrieb ist deshalb
+standardmäßig aus. Einschalten: in `firmware/platformio.ini` bei `build_flags`
+`-DTUERAMPEL_MIT_AKKU` ergänzen und einchecken. Vorher mit angeschlossenem Akku die
+Erkennung prüfen: Der serielle Monitor zeigt die gemessene Spannung in Zeilen mit
+"[strom]".
 
 ## Sprachen
 

@@ -9,7 +9,7 @@ the display to ask whether they may come in, and you answer yes or no in the app
 ## Status
 
 Milestones 1 to 7 are done and tested on the device. Milestone 8, the battery as
-backup, is built, the test with a battery is pending. App and display speak German and
+backup, is built but switched off by default (see "Battery runtime"). App and display speak German and
 English, more languages can be added (see "Languages").
 
 - Hub and app: https://tuerampel-hub.chris-otto.workers.dev, test page at `/test`.
@@ -32,7 +32,7 @@ and do not disturb without a connection.
 | M5 | Requests while the app is open | done |
 | M6 | Push notifications | done |
 | M7 | Permanent operation at the door | done |
-| M8 | Battery as backup | built, test pending |
+| M8 | Battery as backup | built, off until a battery is fitted |
 | Extra | German and English in app and display | built, test pending |
 
 ## Hardware
@@ -101,8 +101,12 @@ display lower that, by how much only a measurement shows. As a rough estimate, a
 1000 mAh battery lasts several hours up to about a day. The battery is a backup for
 power cuts and moving the board, not a replacement for the power supply.
 
-The board recognises USB by the voltage at GPIO4: with USB it is about 5 V, on battery
-at most 4.2 V. It can only measure the charge level without USB.
+The board recognises USB by the voltage at GPIO4: with USB it should be about 5 V, on
+battery at most 4.2 V. Without a battery attached this does not work: on a power bank
+the board took itself for battery powered and went dark. Battery mode is therefore off
+by default. To turn it on, add `-DTUERAMPEL_MIT_AKKU` to `build_flags` in
+`firmware/platformio.ini` and commit it. Check the detection with the battery attached
+first: the serial monitor shows the measured voltage in lines starting with "[strom]".
 
 ## Languages
 

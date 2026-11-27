@@ -61,6 +61,17 @@ constexpr uint8_t OTA_MAX_FAILURES = 3;
 
 // ---------- Akku ----------
 
+// Haengt ein Akku direkt am Board (JST-Stecker)? Ohne Akku laesst sich USB nicht
+// verlaesslich von Akku unterscheiden: an einer Powerbank hielt das Board sich
+// faelschlich fuer akkubetrieben. Deshalb aus, bis ein Akku eingebaut und die
+// Erkennung damit geprueft ist. Einschalten: in platformio.ini bei build_flags
+// -DTUERAMPEL_MIT_AKKU ergaenzen und einchecken.
+#ifdef TUERAMPEL_MIT_AKKU
+constexpr bool BATTERY_INSTALLED = true;
+#else
+constexpr bool BATTERY_INSTALLED = false;
+#endif
+
 // Ab dieser Spannung an GPIO4 (nach Teiler) haengt das Board am Netzteil. Mit
 // USB liegen dort etwa 5 V an, ein voller Akku hat 4,2 V.
 constexpr uint16_t USB_DETECT_MV = 4500;

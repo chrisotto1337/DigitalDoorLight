@@ -1,6 +1,7 @@
 # Setzt FIRMWARE_VERSION beim Bauen: die ersten 10 Zeichen des letzten Commits,
-# der firmware/ geaendert hat. Mit nicht eingecheckten Aenderungen haengt
-# "+lokal" dran, so eine Firmware ersetzt das Board nie von selbst.
+# der firmware/ geaendert hat. Sind eingecheckte Dateien geaendert, haengt
+# "+lokal" dran, so eine Firmware ersetzt das Board nie von selbst. Neue Dateien,
+# die git nicht kennt (etwa von VS Code oder PlatformIO angelegt), zaehlen nicht.
 # Ohne git: "unbekannt".
 import os
 import subprocess
@@ -20,8 +21,11 @@ def git(*argumente):
 
 
 version = git("log", "-1", "--format=%H", "--", ".")[:10] or "unbekannt"
-if version != "unbekannt" and git("status", "--porcelain", "--", "."):
+geaendert = git("status", "--porcelain", "--untracked-files=no", "--", ".")
+if version != "unbekannt" and geaendert:
     version += "+lokal"
+    print("Geaenderte Dateien, deshalb +lokal:")
+    print(geaendert)
 
 env.Append(CPPDEFINES=[("FIRMWARE_VERSION", env.StringifyMacro(version))])  # noqa: F821
 

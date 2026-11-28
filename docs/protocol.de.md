@@ -17,8 +17,8 @@ zum Hub, der Hub hält den Zustand und verteilt jede Änderung an alle.
   mit Code 4000.
 - Lebenszeichen: Der Client schickt alle 30 Sekunden den Text `ping`, der Hub antwortet
   `pong`. Ohne Lebenszeichen für 75 Sekunden gilt das Display als offline.
-- Nach dem Verbinden schickt der Hub sofort `status`, eine laufende `anfrage`, `nacht`
-  und `sprache`, an das Display zusätzlich `firmware`, an die App `push_schluessel` und
+- Nach dem Verbinden schickt der Hub sofort `status`, eine laufende `anfrage`, `nacht`,
+  `sprache` und `party`, an das Display zusätzlich `firmware`, an die App `push_schluessel` und
   `geraet`. Nach einem Neustart des Displays ist der Zustand damit sofort wieder da.
 
 Alle anderen Nachrichten sind JSON-Objekte mit dem Feld `typ`. Zeiten sind Millisekunden
@@ -32,6 +32,7 @@ seit 1970 (Unix-Zeit), Farben sind `gruen`, `gelb` oder `rot`.
 | `antwort` | `id`, `ja` (`true` oder `false`) | Beantwortet die laufende Anfrage. |
 | `nacht_setzen` | `an`, `von`, `bis` (`"22:00"`), `zeitzone` (IANA, etwa `Europe/Berlin`) | Stellt die Nachtruhe des Displays ein. `von` und `bis` sind Ortszeit an der Tür und dürfen über Mitternacht reichen, aber nicht gleich sein. |
 | `sprache_setzen` | `sprache` (Kürzel nach ISO 639-1, etwa `de`) | Stellt die Sprache am Display um. Die App hat ihre eigene Sprache je Gerät. |
+| `party_setzen` | `an` (`true` oder `false`) | Party-Modus. Das Display zeigt tanzende Figuren statt des Status, Anfragen lehnt der Hub ab, die Nachtruhe setzt aus. |
 | `push_anmelden` | `abo` im Format von `PushSubscription.toJSON()` | Meldet dieses Gerät für Push an. Die App schickt das bei jedem Verbindungsaufbau, der Hub merkt sich höchstens 10 Geräte. |
 | `push_abmelden` | `endpoint` | Meldet das Gerät ab. |
 | `push_test` | `endpoint`, `verzoegerung_s` (0 bis 10) | Schickt nach der Wartezeit eine Test-Mitteilung an dieses Gerät. |
@@ -56,6 +57,7 @@ seit 1970 (Unix-Zeit), Farben sind `gruen`, `gelb` oder `rot`.
 | `geraet` | `online`, `zuletzt`, `strom`, `akku_prozent`, `firmware`, `firmware_neu` | Nur an die App: Zustand des Displays. `firmware_neu` ist die Version, die der Hub anbietet. |
 | `nacht` | `an`, `von`, `bis`, `zeitzone`, `aktiv`, `wechsel` | Einstellung der Nachtruhe, ob gerade Nacht ist und wann das wechselt. Kommt bei jeder Änderung und an jedem Wechsel. |
 | `sprache` | `sprache` | Sprache am Display, Standard `de`. Kommt bei jeder Änderung. Ein Kürzel, das die Firmware nicht kennt, zeigt sie auf Englisch. |
+| `party` | `an` | Party-Modus an oder aus. Kommt bei jeder Änderung. |
 | `firmware` | `version`, `md5` | Nur an das Display: Diese Firmware liegt zum Update bereit. |
 | `push_schluessel` | `schluessel` | Nur an die App: öffentlicher VAPID-Schlüssel des Hubs, base64url. |
 | `push_status` | `endpoint`, `aktiv` | Nur an den Absender: Antwort auf `push_anmelden` und `push_abmelden`. |

@@ -23,6 +23,7 @@ export type ClientNachricht =
   | { typ: "geraet"; strom: Strom; akku_prozent: number | null; firmware: string | null }
   | ({ typ: "nacht_setzen" } & NachtEinstellung)
   | { typ: "sprache_setzen"; sprache: string }
+  | { typ: "party_setzen"; an: boolean }
   | { typ: "push_anmelden"; abo: PushAbo }
   | { typ: "push_abmelden"; endpoint: string }
   | { typ: "push_test"; endpoint: string; verzoegerung_s: number };
@@ -35,6 +36,7 @@ const ERLAUBT: Record<ClientNachricht["typ"], Rolle> = {
   geraet: "display",
   nacht_setzen: "app",
   sprache_setzen: "app",
+  party_setzen: "app",
   push_anmelden: "app",
   push_abmelden: "app",
   push_test: "app",
@@ -64,6 +66,8 @@ export type HubNachricht =
   | ({ typ: "nacht"; aktiv: boolean; wechsel: number | null } & NachtEinstellung)
   // Sprache der Texte am Display. Die App hat ihre eigene, je Geraet.
   | { typ: "sprache"; sprache: string }
+  // Party-Modus: Display zeigt Party statt Status, keine Anfragen, keine Nachtruhe
+  | { typ: "party"; an: boolean }
   | { typ: "firmware"; version: string; md5: string }
   | { typ: "push_schluessel"; schluessel: string }
   | { typ: "push_status"; endpoint: string; aktiv: boolean }
@@ -199,6 +203,12 @@ export function pruefeNachricht(
         return { ok: false, grund: "firmware muss null oder eine Versionskennung sein" };
       }
       return { ok: true, nachricht: { typ, strom: daten.strom, akku_prozent: akku, firmware } };
+    }
+    case "party_setzen": {
+      if (typeof daten.an !== "boolean") {
+        return { ok: false, grund: "an muss true oder false sein" };
+      }
+      return { ok: true, nachricht: { typ, an: daten.an } };
     }
     case "sprache_setzen": {
       // Welche Sprachen das Display kann, weiss nur die Firmware. Eine unbekannte

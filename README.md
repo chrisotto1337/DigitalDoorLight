@@ -88,6 +88,9 @@ does not replace such a firmware by itself until a clean version is flashed by c
   stays dark. If the new firmware cannot reach the hub within 5 minutes, the board
   goes back to the old one. After three failures it skips that version.
 - Display texts come in the language set in the app.
+- Party mode (app, Settings): two dancing figures in changing colours replace the
+  status. Everyone may come in, so a tap sends no request, and the display stays on
+  during quiet hours.
 - On battery (USB unplugged, power cut) the display stays dark during the day too, a
   tap wakes it for 10 seconds. Wi-Fi saves power, the power bank pulse and updates
   pause. The app shows the charge level. Below 20 % the hub sends a push notification,

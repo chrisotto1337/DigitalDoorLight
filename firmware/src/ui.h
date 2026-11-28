@@ -17,6 +17,7 @@ enum class Screen : uint8_t {
     Denied,      // Antwort Nein: Jetzt nicht
     NoAnswer,    // Frist abgelaufen: Keine Antwort
     Updating,    // Update ueber WLAN, mit Fortschritt
+    Party,       // Party-Modus: zwei tanzende Figuren
 };
 
 // Wo getippt wurde: irgendwo auf dem Display oder auf das Feld unten.

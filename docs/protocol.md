@@ -20,7 +20,7 @@ Message types and field names are German, as in the code. The tables translate t
 - Heartbeat: the client sends the text `ping` every 30 seconds, the hub answers
   `pong`. Without a heartbeat for 75 seconds the display counts as offline.
 - Right after connecting the hub sends `status`, a running `anfrage` (request),
-  `nacht` (quiet hours) and `sprache` (display language). The display also gets
+  `nacht` (quiet hours), `sprache` (display language) and `party`. The display also gets
   `firmware`, the app gets `push_schluessel` (push key) and `geraet` (device). After a
   display restart its state is back immediately.
 
@@ -36,6 +36,7 @@ milliseconds since 1970 (Unix time). Colours are `gruen` (green), `gelb` (yellow
 | `antwort` (answer) | `id`, `ja` (yes: `true` or `false`) | Answers the running request. |
 | `nacht_setzen` (set quiet hours) | `an` (on), `von` (from), `bis` (to) as `"22:00"`, `zeitzone` (IANA time zone such as `Europe/Berlin`) | Sets the display's quiet hours. `von` and `bis` are local time at the door and may span midnight, but must differ. |
 | `sprache_setzen` (set language) | `sprache` (ISO 639-1 code such as `en`) | Sets the display language. The app has its own language per device. |
+| `party_setzen` (set party) | `an` (on: `true` or `false`) | Party mode. The display shows dancing figures instead of the status, requests are refused and quiet hours pause. |
 | `push_anmelden` (subscribe) | `abo` in the format of `PushSubscription.toJSON()` | Registers this device for push. The app sends it on every connect, the hub keeps at most 10 devices. |
 | `push_abmelden` (unsubscribe) | `endpoint` | Unregisters the device. |
 | `push_test` | `endpoint`, `verzoegerung_s` (delay, 0 to 10) | Sends a test notification to this device after the delay. |
@@ -44,7 +45,7 @@ milliseconds since 1970 (Unix time). Colours are `gruen` (green), `gelb` (yellow
 
 | typ | Fields | Effect |
 | --- | --- | --- |
-| `anfrage` (request) | none | Starts a request. On green the hub refuses. If one is already running, the display receives the same one again. |
+| `anfrage` (request) | none | Starts a request. On green or during party mode the hub refuses. If one is already running, the display receives the same one again. |
 | `abbruch` (cancel) | `id` | Cancels the running request. |
 | `geraet` (device) | `strom` (power: `usb` or `akku` for battery), `akku_prozent` (0 to 100 or `null`), `firmware` (version or `null`) | Reports power supply and firmware, after every connect, on every change of power source and on battery at most once a minute when the level drops. |
 
@@ -60,6 +61,7 @@ milliseconds since 1970 (Unix time). Colours are `gruen` (green), `gelb` (yellow
 | `geraet` (device) | `online`, `zuletzt` (last seen), `strom`, `akku_prozent`, `firmware`, `firmware_neu` | App only: state of the display. `firmware_neu` is the version the hub offers. |
 | `nacht` (quiet hours) | `an`, `von`, `bis`, `zeitzone`, `aktiv` (active), `wechsel` (next change) | Quiet hour settings, whether it is night now and when that changes. Sent on every change and at every switch. |
 | `sprache` (language) | `sprache` | Display language, `de` by default. Sent on every change. A code the firmware does not know is shown in English. |
+| `party` | `an` | Party mode on or off. Sent on every change. |
 | `firmware` | `version`, `md5` | Display only: this firmware is ready for an update. |
 | `push_schluessel` (push key) | `schluessel` | App only: the hub's public VAPID key, base64url. |
 | `push_status` | `endpoint`, `aktiv` | Sender only: reply to `push_anmelden` and `push_abmelden`. |

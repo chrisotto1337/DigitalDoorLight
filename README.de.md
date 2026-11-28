@@ -91,6 +91,9 @@ eine saubere Fassung per Kabel draufkommt.
 - Gegen Einbrennen wandert der Inhalt alle 2 Minuten um 4 Pixel.
 - Für den Betrieb an einer Powerbank zieht das Board alle 10 Sekunden für 1 Sekunde
   mehr Strom, damit sie nicht abschaltet. Unsichtbar, auch nachts.
+- Party-Modus (App, Einstellungen): Zwei tanzende Figuren in wechselnden Farben
+  ersetzen den Status. Jeder darf rein, ein Tipp fragt also nicht an, und auch während
+  der Nachtruhe bleibt das Display an.
 - Am Akku (USB abgezogen, Stromausfall) bleibt das Display auch tagsüber dunkel, ein
   Tipp weckt es für 10 Sekunden. Das WLAN spart Strom, Powerbank-Puls und Updates
   pausieren. Die App zeigt den Ladestand. Unter 20 % schickt der Hub eine

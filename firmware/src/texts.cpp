@@ -38,6 +38,8 @@ Table DE = {
     "Bitte klopfen",
     "Update",
     "Gleich wieder da",
+    "Party!",
+    "Einfach reinkommen",
 };
 
 Table EN = {
@@ -67,6 +69,8 @@ Table EN = {
     "Please knock",
     "Update",
     "Back in a moment",
+    "Party!",
+    "Just come in",
 };
 
 struct Language {

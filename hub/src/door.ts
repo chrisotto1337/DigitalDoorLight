@@ -51,6 +51,8 @@ const NACHT_ALARM_PUFFER_MS = 1000;
 
 interface Zustand {
   status: { farbe: Farbe; seit: number; bis: number | null };
+  // Fehlt in Zustaenden von vor dem Party-Modus
+  party?: boolean;
   anfrage: { id: string; start: number; frist: number } | null;
   geraet: {
     zuletzt: number | null;
@@ -155,6 +157,7 @@ export class Door extends DurableObject<Env> {
     }
     this.senden(server, this.nachtNachricht(jetzt));
     this.senden(server, { typ: "sprache", sprache: this.sprache });
+    this.senden(server, { typ: "party", an: this.zustand.party ?? false });
 
     if (rolle === "display") {
       const firmware = this.firmwareNachricht();
@@ -222,6 +225,10 @@ export class Door extends DurableObject<Env> {
           this.senden(ws, { typ: "fehler", grund: "Bei Gruen ist keine Anfrage noetig" });
           return;
         }
+        if (this.zustand.party) {
+          this.senden(ws, { typ: "fehler", grund: "Bei Party ist keine Anfrage noetig" });
+          return;
+        }
         const laufend = this.anfrageNachricht();
         if (laufend) {
           // Doppelter Tipp: die laufende Anfrage gilt weiter.
@@ -284,6 +291,13 @@ export class Door extends DurableObject<Env> {
             ),
           );
         }
+        return;
+      }
+
+      case "party_setzen": {
+        this.zustand.party = n.an;
+        await this.speichern();
+        this.anAlle({ typ: "party", an: n.an });
         return;
       }
 

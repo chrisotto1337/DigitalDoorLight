@@ -115,6 +115,12 @@ Settings, "Quiet hours on the display": when the display stays dark, 10 pm to 7 
 default. The times apply at the door (Europe/Berlin), even if the phone is currently
 in another time zone. The app then shows "Display asleep" at the top.
 
+### Party mode
+
+Settings, "Party mode": the display shows two dancing figures instead of the status
+and stays on at night. A colourful banner at the top of the app shows that the party
+is on, "End" switches it off.
+
 ### Language
 
 In Settings, "App language" applies to this device only, push notifications

@@ -117,6 +117,12 @@ bleibt, standardmäßig 22 bis 7 Uhr. Die Uhrzeiten gelten an der Tür (Europe/B
 auch wenn das Handy gerade in einer anderen Zeitzone ist. Oben zeigt die App dann
 "Display schläft".
 
+### Party-Modus
+
+Einstellungen, "Party-Modus": Das Display zeigt zwei tanzende Figuren statt des Status
+und bleibt auch nachts an. Oben in der App zeigt ein bunter Streifen, dass die Party
+läuft, "Beenden" schaltet sie aus.
+
 ### Sprache
 
 Unter Einstellungen: "Sprache der App" gilt nur für dieses Gerät, auch für die

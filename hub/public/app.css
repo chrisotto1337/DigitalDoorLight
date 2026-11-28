@@ -351,3 +351,16 @@ select.auswahl {
   background: var(--flaeche);
   color: var(--text);
 }
+
+.partykarte {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(90deg, #8e2de2, #e5372c, #f5b800, #19a654, #2d8ce2);
+}
+.partykarte p { margin: 0; flex: 1; font-size: 15px; font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+.partykarte .knopf { flex: none; background: #fff; color: #111417; border-color: #fff; }

@@ -27,6 +27,8 @@ enum class Overlay : uint8_t {
 // Letzter Stand vom Hub
 bool hasStatus = false;
 ui::Screen statusScreen = ui::Screen::Free;
+// Party-Modus aus der App: ueberdeckt den Status, Nachtruhe setzt aus
+bool partyActive = false;
 
 Overlay overlay = Overlay::None;
 uint32_t resultUntilMs = 0;
@@ -71,7 +73,11 @@ ui::Screen screenForColor(const char *color) {
 
 void showStatus() {
     overlay = Overlay::None;
-    ui::show(hasStatus ? statusScreen : ui::Screen::Connecting);
+    if (!hasStatus) {
+        ui::show(ui::Screen::Connecting);
+    } else {
+        ui::show(partyActive ? ui::Screen::Party : statusScreen);
+    }
 }
 
 void clearRequest() {
@@ -133,7 +139,7 @@ void updatePanel() {
         keepAwake();
     }
     // Am Akku bleibt das Display auch tagsueber dunkel, bis jemand tippt.
-    const bool dark = (nightActive || power::onBattery()) &&
+    const bool dark = ((nightActive && !partyActive) || power::onBattery()) &&
                       static_cast<int32_t>(awakeUntilMs - millis()) <= 0;
     if (panel::isOn() == dark) {
         panel::setOn(!dark);
@@ -228,6 +234,12 @@ void onMessage(JsonDocument &message) {
         if (texts::setLanguage(message["sprache"] | "en")) {
             ui::refreshTexts();
         }
+    } else if (strcmp(type, "party") == 0) {
+        partyActive = message["an"] | false;
+        if (overlay == Overlay::None && hasStatus) {
+            showStatus();
+        }
+        updatePanel();
     } else if (strcmp(type, "nacht") == 0) {
         nightActive = message["aktiv"] | false;
         updatePanel();
@@ -288,6 +300,7 @@ void onTap(ui::Tap where) {
             showStatus();
             break;
         case ui::Screen::Free:
+        case ui::Screen::Party:  // Party: einfach reinkommen
         case ui::Screen::Connecting:
         case ui::Screen::Updating:
             break;

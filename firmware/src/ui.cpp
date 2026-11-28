@@ -4,6 +4,7 @@
 
 #include <initializer_list>
 
+#include "dancers.h"
 #include "fonts/fonts.h"
 #include "texts.h"
 
@@ -46,7 +47,7 @@ struct ScreenSpec {
     bool countdown;
 };
 
-constexpr uint8_t SCREEN_COUNT = 9;
+constexpr uint8_t SCREEN_COUNT = 10;
 
 using T = texts::Id;
 
@@ -82,8 +83,11 @@ const ScreenSpec SPECS[SCREEN_COUNT] = {
     // Updating
     {ICON_DOWNLOAD, false, 0, COLOR_STATUS, 0,
      T::UpdateTitle, &font_title_46, 0, T::UpdateSubtitle, T::None, 0, true},
+    // Party: statt Icon tanzen zwei Figuren (dancers.cpp)
+    {"", false, 0, COLOR_TEXT, 0,
+     T::PartyTitle, &font_title_64, 0, T::PartySubtitle, T::None, 0, false},
 };
-static_assert(static_cast<uint8_t>(Screen::Updating) + 1 == SCREEN_COUNT,
+static_assert(static_cast<uint8_t>(Screen::Party) + 1 == SCREEN_COUNT,
               "SPECS passt nicht zu ui::Screen");
 
 lv_obj_t *statusIcon     = nullptr;
@@ -91,6 +95,7 @@ lv_obj_t *column         = nullptr;
 lv_obj_t *disc           = nullptr;
 lv_obj_t *discIcon       = nullptr;
 lv_obj_t *plainIcon      = nullptr;
+lv_obj_t *dancerBox      = nullptr;
 lv_obj_t *title          = nullptr;
 lv_obj_t *subtitle       = nullptr;
 lv_obj_t *bar            = nullptr;
@@ -182,6 +187,8 @@ void init(TapHandler onTap) {
 
     plainIcon = makeLabel(column, &font_icon_104, COLOR_TEXT);
 
+    dancerBox = dancers::create(column);
+
     title = makeLabel(column, &font_title_46, COLOR_TEXT);
     lv_obj_set_width(title, contentWidth);
 
@@ -227,8 +234,11 @@ void show(Screen screen) {
     currentScreen = screen;
     const ScreenSpec &spec = SPECS[static_cast<uint8_t>(screen)];
 
+    const bool party = screen == Screen::Party;
+    lv_obj_set_hidden(dancerBox, !party);
+    dancers::setRunning(party);
     lv_obj_set_hidden(disc, !spec.onDisc);
-    lv_obj_set_hidden(plainIcon, spec.onDisc);
+    lv_obj_set_hidden(plainIcon, spec.onDisc || party);
     if (spec.onDisc) {
         lv_obj_set_size(disc, spec.discSize, spec.discSize);
         lv_obj_set_style_bg_color(disc, lv_color_hex(spec.accent), 0);

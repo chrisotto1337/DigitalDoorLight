@@ -38,6 +38,8 @@ enum class Id : uint8_t {
     NoAnswerSubtitle,
     UpdateTitle,
     UpdateSubtitle,
+    PartyTitle,
+    PartySubtitle,
     Count,
 };
 

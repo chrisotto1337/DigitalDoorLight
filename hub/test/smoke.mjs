@@ -310,8 +310,8 @@ async function client(name, rolle) {
   assert.deepEqual(
     gruss.map((n) => n.typ).filter((t) => t !== "anfrage"),
     rolle === "app"
-      ? ["status", "nacht", "sprache", "push_schluessel", "geraet"]
-      : ["status", "nacht", "sprache", "firmware"],
+      ? ["status", "nacht", "sprache", "party", "push_schluessel", "geraet"]
+      : ["status", "nacht", "sprache", "party", "firmware"],
     `${name}: Begruessung in falscher Reihenfolge`,
   );
   return c;
@@ -672,6 +672,30 @@ async function main() {
     appA.senden({ typ: "sprache_setzen", sprache: "en" });
     assert.equal((await display.warte("sprache")).sprache, "en");
     assert.equal((await appB.warte("sprache")).sprache, "en");
+  });
+
+  // ---------- Party ----------
+
+  await test("Party: an, keine Anfragen, aus", async () => {
+    assert.equal(display.start.party.an, false);
+    assert.equal(appA.start.party.an, false);
+    appA.leeren();
+    appA.senden({ typ: "party_setzen", an: "ja" });
+    assert.match((await appA.warte("fehler")).grund, /an muss/);
+    display.leeren();
+    display.senden({ typ: "party_setzen", an: true });
+    assert.match((await display.warte("fehler")).grund, /nicht erlaubt/);
+    appB.leeren();
+    appA.senden({ typ: "party_setzen", an: true });
+    assert.equal((await display.warte("party")).an, true);
+    assert.equal((await appB.warte("party")).an, true);
+    appA.senden({ typ: "status_setzen", farbe: "rot", dauer_s: null });
+    await display.warte("status", 5000, (n) => n.farbe === "rot");
+    display.leeren();
+    display.senden({ typ: "anfrage" });
+    assert.match((await display.warte("fehler")).grund, /Party/);
+    appA.senden({ typ: "party_setzen", an: false });
+    assert.equal((await display.warte("party")).an, false);
   });
 
   // ---------- Nachtruhe ----------

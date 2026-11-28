@@ -51,6 +51,7 @@ let anfrage = null; // { id, endeLokal }
 let verbunden = false;
 let nacht = null; // { an, von, bis, zeitzone, aktiv, wechsel }
 let displaySprache = null; // Sprache am Display, vom Hub
+let party = null; // Party-Modus an oder aus, vom Hub
 
 // ---------- Kurze Meldung ----------
 
@@ -140,6 +141,7 @@ function zeigeVerbindung() {
   }
   zeigeNacht();
   zeigeSprachen();
+  zeigeParty();
 }
 
 // ---------- Nachtruhe und Firmware ----------
@@ -226,6 +228,20 @@ function zeigeFirmware() {
   } else {
     el.textContent = t("firmware.update_folgt", { version: aktuell, neu });
   }
+}
+
+// ---------- Party ----------
+
+function zeigeParty() {
+  const schalter = $("party-an");
+  schalter.checked = party === true;
+  schalter.disabled = !verbunden || party === null;
+  $("partykarte").hidden = party !== true;
+  $("party-beenden").disabled = !verbunden;
+}
+
+function partySetzen(an) {
+  if (!sende({ typ: "party_setzen", an })) zeigeParty();
 }
 
 // ---------- Sprachen ----------
@@ -607,6 +623,10 @@ function empfange(text) {
       displaySprache = n.sprache;
       zeigeSprachen();
       break;
+    case "party":
+      party = n.an;
+      zeigeParty();
+      break;
     case "anfrage":
       anfrageOeffnen(n);
       break;
@@ -731,6 +751,7 @@ function abmelden(fehlertext) {
   geraet = null;
   nacht = null;
   displaySprache = null;
+  party = null;
   zeigeSeite("einrichtung");
   const fehler = $("schluessel-fehler");
   fehler.textContent = fehlertext ?? "";
@@ -786,6 +807,8 @@ async function einrichten() {
     }
     allesNeuZeigen();
   });
+  $("party-an").addEventListener("change", (e) => partySetzen(e.target.checked));
+  $("party-beenden").addEventListener("click", () => partySetzen(false));
   $("sprache-display").addEventListener("change", (e) => {
     if (!sende({ typ: "sprache_setzen", sprache: e.target.value })) zeigeSprachen();
   });

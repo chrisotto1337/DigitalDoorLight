@@ -54,6 +54,11 @@
       </button>
     </section>
 
+    <section id="partykarte" class="partykarte" hidden aria-live="polite">
+      <p data-t="party.laeuft">Party läuft, Anfragen sind aus.</p>
+      <button id="party-beenden" type="button" class="knopf knopf-klein" data-t="party.beenden">Beenden</button>
+    </section>
+
     <section id="statuskarte" class="statuskarte" aria-live="polite">
       <p class="statuskarte-zeile" data-t="status.ueberschrift">Gerade an der Tür</p>
       <p id="status-titel" class="statuskarte-titel">…</p>
@@ -124,6 +129,13 @@
         <span data-t="push.test">Test-Mitteilung</span>
         <button id="push-test" type="button" class="knopf knopf-klein" data-t="push.senden">Senden</button>
       </div>
+      <div class="einstellung">
+        <label class="schalter">
+          <input id="party-an" type="checkbox">
+          <span data-t="party.titel">Party-Modus</span>
+        </label>
+      </div>
+      <p class="kleintext" data-t="party.info">Das Display zeigt tanzende Figuren statt des Status. Jeder darf rein, auch nachts bleibt es an.</p>
       <div class="einstellung">
         <label class="schalter">
           <input id="nacht-an" type="checkbox">

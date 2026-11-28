@@ -108,5 +108,9 @@
   "strom.akku": "Battery {prozent} %",
   "strom.akku_unbekannt": "Battery",
   "mitteilung.akku_titel": "Battery low",
-  "mitteilung.akku_text": "The display has {prozent} % left. Please connect the power supply."
+  "mitteilung.akku_text": "The display has {prozent} % left. Please connect the power supply.",
+  "party.titel": "Party mode",
+  "party.info": "The display shows dancing figures instead of the status. Everyone may come in, it stays on at night too.",
+  "party.laeuft": "Party is on, requests are off.",
+  "party.beenden": "End"
 }

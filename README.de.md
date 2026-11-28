@@ -92,7 +92,8 @@ eine saubere Fassung per Kabel draufkommt.
 - Für den Betrieb an einer Powerbank zieht das Board alle 10 Sekunden für 1 Sekunde
   mehr Strom, damit sie nicht abschaltet. Unsichtbar, auch nachts.
 - Party-Modus (App, Einstellungen): Zwei tanzende Figuren in wechselnden Farben
-  ersetzen den Status. Jeder darf rein, ein Tipp fragt also nicht an, und auch während
+  ersetzen den Status, dazu Discokugel, Luftschlangen, Luftballons und fallendes
+  Konfetti. Jeder darf rein, ein Tipp fragt also nicht an, und auch während
   der Nachtruhe bleibt das Display an.
 - Am Akku (USB abgezogen, Stromausfall) bleibt das Display auch tagsüber dunkel, ein
   Tipp weckt es für 10 Sekunden. Das WLAN spart Strom, Powerbank-Puls und Updates
@@ -185,6 +186,7 @@ firmware/
   src/ota.cpp           Update über WLAN mit Rückfall auf die alte Firmware
   src/panel.cpp         Display an, aus, Helligkeit
   src/keepalive.cpp     Strompuls, der eine Powerbank wach hält
+  src/party.cpp         Party-Screen: Tänzer, Discokugel, Luftschlangen, Ballons, Konfetti
   src/power.cpp         Stromversorgung: Netzteil oder Akku, Ladestand
   src/texts.cpp         Texte am Display, je Sprache
   src/ui.cpp, ui.h      Die Screens

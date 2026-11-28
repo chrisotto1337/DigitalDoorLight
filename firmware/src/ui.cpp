@@ -4,7 +4,7 @@
 
 #include <initializer_list>
 
-#include "dancers.h"
+#include "party.h"
 #include "fonts/fonts.h"
 #include "texts.h"
 
@@ -83,7 +83,7 @@ const ScreenSpec SPECS[SCREEN_COUNT] = {
     // Updating
     {ICON_DOWNLOAD, false, 0, COLOR_STATUS, 0,
      T::UpdateTitle, &font_title_46, 0, T::UpdateSubtitle, T::None, 0, true},
-    // Party: statt Icon tanzen zwei Figuren (dancers.cpp)
+    // Party: statt Icon tanzen zwei Figuren, dazu Deko (party.cpp)
     {"", false, 0, COLOR_TEXT, 0,
      T::PartyTitle, &font_title_64, 0, T::PartySubtitle, T::None, 0, false},
 };
@@ -164,6 +164,9 @@ void init(TapHandler onTap) {
     const int32_t height = lv_display_get_vertical_resolution(nullptr);
     const int32_t contentWidth = width - 2 * PADDING;
 
+    // Party-Deko zuerst, damit sie hinter allem anderen liegt
+    party::createBackground(root);
+
     // Statuszeile oben rechts
     statusIcon = makeLabel(root, &font_icon_22, COLOR_STATUS);
     lv_label_set_text(statusIcon, ICON_WIFI);
@@ -187,7 +190,7 @@ void init(TapHandler onTap) {
 
     plainIcon = makeLabel(column, &font_icon_104, COLOR_TEXT);
 
-    dancerBox = dancers::create(column);
+    dancerBox = party::createDancers(column);
 
     title = makeLabel(column, &font_title_46, COLOR_TEXT);
     lv_obj_set_width(title, contentWidth);
@@ -234,11 +237,10 @@ void show(Screen screen) {
     currentScreen = screen;
     const ScreenSpec &spec = SPECS[static_cast<uint8_t>(screen)];
 
-    const bool party = screen == Screen::Party;
-    lv_obj_set_hidden(dancerBox, !party);
-    dancers::setRunning(party);
+    const bool isParty = screen == Screen::Party;
+    party::setVisible(isParty);
     lv_obj_set_hidden(disc, !spec.onDisc);
-    lv_obj_set_hidden(plainIcon, spec.onDisc || party);
+    lv_obj_set_hidden(plainIcon, spec.onDisc || isParty);
     if (spec.onDisc) {
         lv_obj_set_size(disc, spec.discSize, spec.discSize);
         lv_obj_set_style_bg_color(disc, lv_color_hex(spec.accent), 0);

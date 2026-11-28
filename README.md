@@ -89,7 +89,7 @@ does not replace such a firmware by itself until a clean version is flashed by c
   goes back to the old one. After three failures it skips that version.
 - Display texts come in the language set in the app.
 - Party mode (app, Settings): two dancing figures in changing colours replace the
-  status. Everyone may come in, so a tap sends no request, and the display stays on
+  status, with a disco ball, streamers, balloons and falling confetti. Everyone may come in, so a tap sends no request, and the display stays on
   during quiet hours.
 - On battery (USB unplugged, power cut) the display stays dark during the day too, a
   tap wakes it for 10 seconds. Wi-Fi saves power, the power bank pulse and updates
@@ -175,6 +175,7 @@ firmware/
   src/ota.cpp           Update over Wi-Fi with fallback to the old firmware
   src/panel.cpp         Display on, off, brightness
   src/keepalive.cpp     Current pulse that keeps a power bank awake
+  src/party.cpp         Party screen: dancers, disco ball, streamers, balloons, confetti
   src/power.cpp         Power supply: USB or battery, charge level
   src/texts.cpp         Display texts per language
   src/ui.cpp, ui.h      The screens

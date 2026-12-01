@@ -43,7 +43,15 @@ const pruefungen = [
   ["Firmware nur mit Display-Schluessel", async () => {
     const pfad = `${basis}/firmware/tuerampel.bin`;
     assert.equal((await fetch(pfad)).status, 401);
-    const r = await fetch(`${pfad}?key=${encodeURIComponent(DEVICE_KEY)}`);
+    // Direkt nach dem Ausrollen antwortet manchmal noch die alte Fassung
+    let r;
+    for (let versuch = 0; versuch < 12; versuch++) {
+      r = await fetch(`${pfad}?key=${encodeURIComponent(DEVICE_KEY)}`);
+      const neu = !process.env.FIRMWARE_VERSION || r.headers.get("x-firmware-version") === process.env.FIRMWARE_VERSION;
+      if (r.status === 200 && neu) break;
+      await r.arrayBuffer();
+      await new Promise((weiter) => setTimeout(weiter, 5000));
+    }
     assert.equal(r.status, 200);
     const inhalt = Buffer.from(await r.arrayBuffer());
     assert.equal(inhalt[0], 0xe9, "keine ESP32-Firmware");

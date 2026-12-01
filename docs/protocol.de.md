@@ -33,6 +33,8 @@ seit 1970 (Unix-Zeit), Farben sind `gruen`, `gelb` oder `rot`.
 | `nacht_setzen` | `an`, `von`, `bis` (`"22:00"`), `zeitzone` (IANA, etwa `Europe/Berlin`) | Stellt die Nachtruhe des Displays ein. `von` und `bis` sind Ortszeit an der Tür und dürfen über Mitternacht reichen, aber nicht gleich sein. |
 | `sprache_setzen` | `sprache` (Kürzel nach ISO 639-1, etwa `de`) | Stellt die Sprache am Display um. Die App hat ihre eigene Sprache je Gerät. |
 | `party_setzen` | `an` (`true` oder `false`) | Party-Modus. Das Display zeigt tanzende Figuren statt des Status, Anfragen lehnt der Hub ab, die Nachtruhe setzt aus. |
+| `log_abrufen` | keine | Der Hub antwortet mit `log`, `alle: true`. |
+| `log_leeren` | keine | Löscht alle Einträge im Protokoll. |
 | `push_anmelden` | `abo` im Format von `PushSubscription.toJSON()` | Meldet dieses Gerät für Push an. Die App schickt das bei jedem Verbindungsaufbau, der Hub merkt sich höchstens 10 Geräte. |
 | `push_abmelden` | `endpoint` | Meldet das Gerät ab. |
 | `push_test` | `endpoint`, `verzoegerung_s` (0 bis 10) | Schickt nach der Wartezeit eine Test-Mitteilung an dieses Gerät. |
@@ -43,6 +45,7 @@ seit 1970 (Unix-Zeit), Farben sind `gruen`, `gelb` oder `rot`.
 | --- | --- | --- |
 | `anfrage` | keine | Startet eine Anfrage. Bei Grün lehnt der Hub ab. Läuft schon eine, bekommt das Display dieselbe noch einmal. |
 | `abbruch` | `id` | Bricht die laufende Anfrage ab. |
+| `log` | `jetzt_s` (Laufzeit jetzt), `eintraege`: 1 bis 20 mit `uptime_s`, `stufe` (`info`, `warnung`, `fehler`), `text` (auf 200 Zeichen gekürzt) | Protokoll-Einträge. Der Hub rechnet die Laufzeit in Uhrzeit um, auch nachgereichte Einträge bekommen so die richtige Zeit. |
 | `geraet` | `strom` (`usb` oder `akku`), `akku_prozent` (0 bis 100 oder `null`), `firmware` (Version oder `null`) | Meldet Stromversorgung und Firmware, nach jedem Verbindungsaufbau, bei jedem Wechsel der Stromquelle und am Akku höchstens einmal pro Minute, wenn der Ladestand sinkt. |
 
 ## Vom Hub an Display und App
@@ -58,6 +61,7 @@ seit 1970 (Unix-Zeit), Farben sind `gruen`, `gelb` oder `rot`.
 | `nacht` | `an`, `von`, `bis`, `zeitzone`, `aktiv`, `wechsel` | Einstellung der Nachtruhe, ob gerade Nacht ist und wann das wechselt. Kommt bei jeder Änderung und an jedem Wechsel. |
 | `sprache` | `sprache` | Sprache am Display, Standard `de`. Kommt bei jeder Änderung. Ein Kürzel, das die Firmware nicht kennt, zeigt sie auf Englisch. |
 | `party` | `an` | Party-Modus an oder aus. Kommt bei jeder Änderung. |
+| `log` | `alle`, `eintraege`: `zeit`, `quelle` (`display` oder `hub`), `stufe`, `text` | Nur an Apps. `alle: true` ersetzt die Liste, sonst kommen neue Einträge dazu. Der Hub behält die letzten 300. |
 | `firmware` | `version`, `md5` | Nur an das Display: Diese Firmware liegt zum Update bereit. |
 | `push_schluessel` | `schluessel` | Nur an die App: öffentlicher VAPID-Schlüssel des Hubs, base64url. |
 | `push_status` | `endpoint`, `aktiv` | Nur an den Absender: Antwort auf `push_anmelden` und `push_abmelden`. |

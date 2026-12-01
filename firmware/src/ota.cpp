@@ -6,6 +6,7 @@
 #include <esp_ota_ops.h>
 
 #include "config.h"
+#include "logbook.h"
 
 // Setzt tools/version.py beim Bauen
 #ifndef FIRMWARE_VERSION
@@ -66,6 +67,8 @@ void begin() {
         pendingVerify = true;
         verifyDeadlineMs = millis() + config::OTA_VERIFY_TIMEOUT_MS;
         Serial.println("[ota] neue Firmware, wartet auf den Hub");
+        logbook::add(logbook::Level::Info, "Neue Firmware %s gestartet, wartet auf den Hub",
+                     FIRMWARE_VERSION);
     }
 
     // Lief zuletzt ein Update, das jetzt nicht laeuft, ist es gescheitert.
@@ -80,6 +83,8 @@ void begin() {
         prefs.remove("versuch");
         Serial.printf("[ota] Update auf %s gescheitert, Fehlschlag %u\n", attempt.c_str(),
                       failures + 1);
+        logbook::add(logbook::Level::Error, "Update auf %s gescheitert, Fehlschlag %u, läuft %s",
+                     attempt.c_str(), failures + 1, FIRMWARE_VERSION);
     } else if (attempt.length() > 0 && !pendingVerify) {
         prefs.remove("versuch");
     }
@@ -97,11 +102,13 @@ void confirm() {
     prefs.remove("versuch");
     prefs.end();
     Serial.println("[ota] neue Firmware bestaetigt");
+    logbook::add(logbook::Level::Info, "Update auf %s erfolgreich", FIRMWARE_VERSION);
 }
 
 void loop() {
     if (pendingVerify && static_cast<int32_t>(millis() - verifyDeadlineMs) >= 0) {
         Serial.println("[ota] Hub nicht erreicht, zurueck zur alten Firmware");
+        logbook::add(logbook::Level::Error, "Neue Firmware erreicht den Hub nicht, zurück zur alten");
         // Startet neu und kehrt nur zurueck, wenn es keine alte Firmware gibt.
         esp_ota_mark_app_invalid_rollback_and_reboot();
         pendingVerify = false;
@@ -153,6 +160,8 @@ void run(const String &deviceKey, ProgressHandler onProgress) {
     const String url =
         String("https://") + config::HUB_HOST + FIRMWARE_PATH + "?key=" + deviceKey;
     Serial.printf("[ota] lade %s\n", offered.c_str());
+    logbook::add(logbook::Level::Info, "Update von %s auf %s startet", FIRMWARE_VERSION,
+                 offered.c_str());
     const t_httpUpdate_return result = updater.update(client, url, FIRMWARE_VERSION);
 
     if (result == HTTP_UPDATE_OK) {
@@ -166,6 +175,8 @@ void run(const String &deviceKey, ProgressHandler onProgress) {
     }
 
     Serial.printf("[ota] fehlgeschlagen: %s\n", updater.getLastErrorString().c_str());
+    logbook::add(logbook::Level::Error, "Update fehlgeschlagen: %s",
+                 updater.getLastErrorString().c_str());
     waitForRetry = true;
     retryAtMs = millis() + config::OTA_RETRY_MS;
 }

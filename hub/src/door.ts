@@ -5,6 +5,8 @@ import { NACHT_STANDARD, nachtStand, type NachtEinstellung } from "./nacht";
 import {
   istFirmwareVersion,
   pruefeNachricht,
+  type LogEintrag,
+  type LogStufe,
   type ClientNachricht,
   type Farbe,
   type HubNachricht,
@@ -45,6 +47,9 @@ const AKKU_TTL_S = 6 * 60 * 60;
 
 const NACHT_SPEICHER = "nacht";
 const SPRACHE_SPEICHER = "sprache";
+const LOG_SPEICHER = "logbuch";
+// So viele Eintraege bleiben, aeltere fallen raus
+const MAX_LOG = 300;
 const SPRACHE_STANDARD = "de";
 // Der Alarm zum Wechsel zwischen Tag und Nacht kommt knapp danach, nie davor.
 const NACHT_ALARM_PUFFER_MS = 1000;
@@ -93,6 +98,7 @@ export class Door extends DurableObject<Env> {
   private vapidLaeuft: Promise<VapidSchluessel> | null = null;
   private nacht: NachtEinstellung = { ...NACHT_STANDARD };
   private sprache = SPRACHE_STANDARD;
+  private logbuch: LogEintrag[] = [];
   // Zuletzt an alle gemeldet: Nacht ja oder nein. null nach einem Neustart.
   private nachtGemeldet: boolean | null = null;
 
@@ -114,6 +120,7 @@ export class Door extends DurableObject<Env> {
         this.nacht = nacht;
       }
       this.sprache = (await ctx.storage.get<string>(SPRACHE_SPEICHER)) ?? SPRACHE_STANDARD;
+      this.logbuch = (await ctx.storage.get<LogEintrag[]>(LOG_SPEICHER)) ?? [];
     });
   }
 
@@ -164,9 +171,14 @@ export class Door extends DurableObject<Env> {
       if (firmware) {
         this.senden(server, firmware);
       }
+      const vorher = this.zustand.geraet.zuletzt;
       this.zustand.geraet.zuletzt = jetzt;
       await this.speichern();
       this.anRolle("app", this.geraetNachricht());
+      await this.loggen(
+        "info",
+        vorher === null ? "Display verbunden" : `Display verbunden, zuletzt gesehen vor ${dauerText(jetzt - vorher)}`,
+      );
     } else {
       this.senden(server, { typ: "push_schluessel", schluessel: vapid!.oeffentlich });
       this.senden(server, this.geraetNachricht());
@@ -294,6 +306,30 @@ export class Door extends DurableObject<Env> {
         return;
       }
 
+      case "log": {
+        // Uptime des Boards in Uhrzeit umrechnen
+        const neu: LogEintrag[] = n.eintraege.map((e) => ({
+          zeit: jetzt - Math.max(0, n.jetzt_s - e.uptime_s) * 1000,
+          quelle: "display",
+          stufe: e.stufe,
+          text: e.text,
+        }));
+        await this.logAnhaengen(neu);
+        return;
+      }
+
+      case "log_abrufen": {
+        this.senden(ws, { typ: "log", alle: true, eintraege: this.logbuch });
+        return;
+      }
+
+      case "log_leeren": {
+        this.logbuch = [];
+        await this.ctx.storage.put(LOG_SPEICHER, this.logbuch);
+        this.anRolle("app", { typ: "log", alle: true, eintraege: [] });
+        return;
+      }
+
       case "party_setzen": {
         this.zustand.party = n.an;
         await this.speichern();
@@ -362,15 +398,32 @@ export class Door extends DurableObject<Env> {
     }
   }
 
-  async webSocketClose(ws: WebSocket): Promise<void> {
+  async webSocketClose(ws: WebSocket, code?: number): Promise<void> {
     const verbindung = ws.deserializeAttachment() as Verbindung | null;
     if (verbindung?.rolle === "display") {
       this.anRolle("app", this.geraetNachricht(ws));
+      // 4000: ersetzt durch eine neue Verbindung, das meldet "Display verbunden"
+      if (code !== 4000) {
+        const dauer = dauerText(Date.now() - verbindung.verbunden);
+        await this.loggen("warnung", `Display getrennt (Code ${code ?? "?"}) nach ${dauer} Verbindung`);
+      }
     }
   }
 
   async webSocketError(ws: WebSocket): Promise<void> {
-    await this.webSocketClose(ws);
+    await this.webSocketClose(ws, 1006);
+  }
+
+  // ---------- Logbuch ----------
+
+  private async loggen(stufe: LogStufe, text: string, quelle: "hub" | "display" = "hub", zeit = Date.now()) {
+    await this.logAnhaengen([{ zeit, quelle, stufe, text }]);
+  }
+
+  private async logAnhaengen(neu: LogEintrag[]): Promise<void> {
+    this.logbuch = this.logbuch.concat(neu).slice(-MAX_LOG);
+    await this.ctx.storage.put(LOG_SPEICHER, this.logbuch);
+    this.anRolle("app", { typ: "log", alle: false, eintraege: neu });
   }
 
   // ---------- Fristen ----------
@@ -624,4 +677,13 @@ export class Door extends DurableObject<Env> {
     await this.speichern();
     await this.alarmPlanen();
   }
+}
+
+// Dauer als kurzer Text fuer das Logbuch
+function dauerText(ms: number): string {
+  const min = Math.floor(ms / 60_000);
+  if (min < 1) return `${Math.round(ms / 1000)} s`;
+  if (min < 60) return `${min} min`;
+  if (min < 48 * 60) return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min`;
+  return `${Math.floor(min / 1440)} Tagen`;
 }

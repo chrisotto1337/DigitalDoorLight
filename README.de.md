@@ -89,8 +89,17 @@ eine saubere Fassung per Kabel draufkommt.
   bleibt das Display dunkel. Der erste Tipp weckt es für 10 Sekunden, erst der zweite
   fragt an. Während einer Anfrage bleibt es an.
 - Gegen Einbrennen wandert der Inhalt alle 2 Minuten um 4 Pixel.
-- Für den Betrieb an einer Powerbank zieht das Board alle 10 Sekunden für 1 Sekunde
+- Für den Betrieb an einer Powerbank zieht das Board alle 7 Sekunden für 2 Sekunden
   mehr Strom, damit sie nicht abschaltet. Unsichtbar, auch nachts.
+- Protokoll: Das Board schreibt Neustarts mit Grund (Strom an, Absturz, Unterspannung,
+  Watchdog), Abbrüche von WLAN und Hub, Updates und alle 10 Minuten einen kurzen
+  Lagebericht (Laufzeit, WLAN-Signal, freier Speicher, Pulse). Der Hub ergänzt, wann
+  das Display verbunden und getrennt war. Die App zeigt die letzten 300 Einträge unter
+  Einstellungen, "Protokoll". Ohne Verbindung sammelt das Board bis zu 40 Einträge und
+  schickt sie nach.
+
+  Schaltet die Powerbank ab? Dann zeigt das Protokoll eine Lücke: "Display getrennt",
+  später "Start ... Grund: Strom eingeschaltet".
 - Party-Modus (App, Einstellungen): Zwei tanzende Figuren in wechselnden Farben
   ersetzen den Status, dazu Discokugel, Luftschlangen, Luftballons und fallendes
   Konfetti. Jeder darf rein, ein Tipp fragt also nicht an, und auch während
@@ -166,6 +175,10 @@ oder ñ müssen sie mit `firmware/tools/make_fonts.sh` neu erzeugt werden.
 - **Ladestand wirkt falsch:** Er kommt aus der Spannung und sinkt unter Last. Der
   serielle Monitor zeigt die gemessene Spannung in Zeilen mit "[strom]". Die Kurve
   steht in `firmware/src/power.cpp`, die USB-Schwelle `USB_DETECT_MV` in `config.h`.
+- **Board startet neu oder ist immer wieder offline:** In der App unter Einstellungen,
+  "Protokoll" nachsehen. Dort steht der Grund jedes Starts: "Strom eingeschaltet"
+  heißt, der Strom war weg, etwa weil die Powerbank abgeschaltet hat. "Unterspannung"
+  heißt, die Versorgung ist zu schwach.
 - **Update kommt nicht an:** In der App unter Einstellungen zeigt "Firmware", welche
   Version läuft und welche der Hub anbietet. Der serielle Monitor zeigt Zeilen mit
   "[ota]".
@@ -186,6 +199,7 @@ firmware/
   src/ota.cpp           Update über WLAN mit Rückfall auf die alte Firmware
   src/panel.cpp         Display an, aus, Helligkeit
   src/keepalive.cpp     Strompuls, der eine Powerbank wach hält
+  src/logbook.cpp       Protokoll-Einträge, gehen an den Hub
   src/party.cpp         Party-Screen: Tänzer, Discokugel, Luftschlangen, Ballons, Konfetti
   src/power.cpp         Stromversorgung: Netzteil oder Akku, Ladestand
   src/texts.cpp         Texte am Display, je Sprache

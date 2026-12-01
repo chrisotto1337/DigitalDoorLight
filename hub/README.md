@@ -121,6 +121,11 @@ Settings, "Party mode": the display shows two dancing figures instead of the sta
 and stays on at night. A colourful banner at the top of the app shows that the party
 is on, "End" switches it off.
 
+### Log
+
+Settings, "Log": messages from display and hub, newest first, the last 300. Warnings
+are marked yellow, errors red. "Refresh" reloads, "Clear" deletes all entries.
+
 ### Language
 
 In Settings, "App language" applies to this device only, push notifications

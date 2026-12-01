@@ -52,6 +52,7 @@ let verbunden = false;
 let nacht = null; // { an, von, bis, zeitzone, aktiv, wechsel }
 let displaySprache = null; // Sprache am Display, vom Hub
 let party = null; // Party-Modus an oder aus, vom Hub
+let logbuch = []; // Eintraege, aelteste zuerst
 
 // ---------- Kurze Meldung ----------
 
@@ -244,6 +245,54 @@ function partySetzen(an) {
   if (!sende({ typ: "party_setzen", an })) zeigeParty();
 }
 
+// ---------- Protokoll ----------
+
+function logZeit(ms) {
+  const d = new Date(ms);
+  const heute = new Date().toDateString() === d.toDateString();
+  const sprache = i18n.sprache();
+  const zeit = d.toLocaleTimeString(sprache, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  return heute ? zeit : `${d.toLocaleDateString(sprache, { day: "2-digit", month: "2-digit" })} ${zeit}`;
+}
+
+function zeigeLogbuch() {
+  if (!$("protokoll").open) return;
+  const liste = $("protokoll-liste");
+  if (logbuch.length === 0) {
+    const li = document.createElement("li");
+    li.className = "leer";
+    li.textContent = t("protokoll.leer");
+    liste.replaceChildren(li);
+    return;
+  }
+  // Neueste oben. Nachgereichte Eintraege des Displays koennen aelter sein.
+  liste.replaceChildren(
+    ...logbuch
+      .slice()
+      .sort((x, y) => y.zeit - x.zeit)
+      .map((e) => {
+        const li = document.createElement("li");
+        li.className = e.stufe;
+        const kopf = document.createElement("div");
+        kopf.className = "protokoll-kopf";
+        const zeit = document.createElement("span");
+        zeit.textContent = logZeit(e.zeit);
+        const quelle = document.createElement("span");
+        quelle.className = "protokoll-quelle";
+        quelle.textContent = t(e.quelle === "display" ? "protokoll.display" : "protokoll.hub");
+        kopf.append(zeit, quelle);
+        const text = document.createElement("div");
+        text.textContent = e.text;
+        li.append(kopf, text);
+        return li;
+      }),
+  );
+}
+
+function logbuchAbrufen() {
+  if ($("protokoll").open) sende({ typ: "log_abrufen" });
+}
+
 // ---------- Sprachen ----------
 
 function optionen(select, codes, gewaehlt) {
@@ -276,6 +325,7 @@ function allesNeuZeigen() {
   zeigeFirmware();
   zeigeStrom();
   zeigeSprachen();
+  zeigeLogbuch();
   if (anfrage) {
     zeigeRest();
     $("anfrage-info").textContent = status ? t("anfrage.status", { farbe: farbName(status.farbe) }) : "";
@@ -627,6 +677,10 @@ function empfange(text) {
       party = n.an;
       zeigeParty();
       break;
+    case "log":
+      logbuch = n.alle ? n.eintraege : logbuch.concat(n.eintraege).slice(-300);
+      zeigeLogbuch();
+      break;
     case "anfrage":
       anfrageOeffnen(n);
       break;
@@ -688,6 +742,8 @@ function verbinden() {
     fehlversuche = 0;
     letzteNachricht = Date.now();
     setzeVerbunden(true);
+    // Nach einem Abbruch fehlen live verpasste Eintraege
+    logbuchAbrufen();
     clearInterval(pingTimer);
     pingTimer = setInterval(() => {
       if (Date.now() - letzteNachricht > PING_MS * 2.5) {
@@ -808,6 +864,12 @@ async function einrichten() {
     allesNeuZeigen();
   });
   $("party-an").addEventListener("change", (e) => partySetzen(e.target.checked));
+  $("protokoll").addEventListener("toggle", () => {
+    logbuchAbrufen();
+    zeigeLogbuch();
+  });
+  $("protokoll-aktualisieren").addEventListener("click", logbuchAbrufen);
+  $("protokoll-leeren").addEventListener("click", () => sende({ typ: "log_leeren" }));
   $("party-beenden").addEventListener("click", () => partySetzen(false));
   $("sprache-display").addEventListener("change", (e) => {
     if (!sende({ typ: "sprache_setzen", sprache: e.target.value })) zeigeSprachen();

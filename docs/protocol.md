@@ -37,6 +37,8 @@ milliseconds since 1970 (Unix time). Colours are `gruen` (green), `gelb` (yellow
 | `nacht_setzen` (set quiet hours) | `an` (on), `von` (from), `bis` (to) as `"22:00"`, `zeitzone` (IANA time zone such as `Europe/Berlin`) | Sets the display's quiet hours. `von` and `bis` are local time at the door and may span midnight, but must differ. |
 | `sprache_setzen` (set language) | `sprache` (ISO 639-1 code such as `en`) | Sets the display language. The app has its own language per device. |
 | `party_setzen` (set party) | `an` (on: `true` or `false`) | Party mode. The display shows dancing figures instead of the status, requests are refused and quiet hours pause. |
+| `log_abrufen` (fetch log) | none | The hub answers with `log`, `alle: true`. |
+| `log_leeren` (clear log) | none | Deletes all log entries. |
 | `push_anmelden` (subscribe) | `abo` in the format of `PushSubscription.toJSON()` | Registers this device for push. The app sends it on every connect, the hub keeps at most 10 devices. |
 | `push_abmelden` (unsubscribe) | `endpoint` | Unregisters the device. |
 | `push_test` | `endpoint`, `verzoegerung_s` (delay, 0 to 10) | Sends a test notification to this device after the delay. |
@@ -47,6 +49,7 @@ milliseconds since 1970 (Unix time). Colours are `gruen` (green), `gelb` (yellow
 | --- | --- | --- |
 | `anfrage` (request) | none | Starts a request. On green or during party mode the hub refuses. If one is already running, the display receives the same one again. |
 | `abbruch` (cancel) | `id` | Cancels the running request. |
+| `log` | `jetzt_s` (uptime now), `eintraege`: 1 to 20 of `uptime_s`, `stufe` (`info`, `warnung` warning, `fehler` error), `text` (cut to 200 characters) | Log entries. The hub converts uptime into time of day, so entries collected while offline get the right time. |
 | `geraet` (device) | `strom` (power: `usb` or `akku` for battery), `akku_prozent` (0 to 100 or `null`), `firmware` (version or `null`) | Reports power supply and firmware, after every connect, on every change of power source and on battery at most once a minute when the level drops. |
 
 ## From the hub to display and app
@@ -62,6 +65,7 @@ milliseconds since 1970 (Unix time). Colours are `gruen` (green), `gelb` (yellow
 | `nacht` (quiet hours) | `an`, `von`, `bis`, `zeitzone`, `aktiv` (active), `wechsel` (next change) | Quiet hour settings, whether it is night now and when that changes. Sent on every change and at every switch. |
 | `sprache` (language) | `sprache` | Display language, `de` by default. Sent on every change. A code the firmware does not know is shown in English. |
 | `party` | `an` | Party mode on or off. Sent on every change. |
+| `log` | `alle` (all), `eintraege`: `zeit`, `quelle` (`display` or `hub`), `stufe`, `text` | Apps only. `alle: true` replaces the list, otherwise new entries are appended. The hub keeps the last 300. |
 | `firmware` | `version`, `md5` | Display only: this firmware is ready for an update. |
 | `push_schluessel` (push key) | `schluessel` | App only: the hub's public VAPID key, base64url. |
 | `push_status` | `endpoint`, `aktiv` | Sender only: reply to `push_anmelden` and `push_abmelden`. |

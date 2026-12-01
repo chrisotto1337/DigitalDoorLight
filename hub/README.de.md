@@ -123,6 +123,12 @@ Einstellungen, "Party-Modus": Das Display zeigt zwei tanzende Figuren statt des 
 und bleibt auch nachts an. Oben in der App zeigt ein bunter Streifen, dass die Party
 läuft, "Beenden" schaltet sie aus.
 
+### Protokoll
+
+Einstellungen, "Protokoll": Meldungen von Display und Hub, neueste oben, die letzten
+300. Warnungen sind gelb markiert, Fehler rot. "Aktualisieren" lädt neu, "Leeren"
+löscht alle Einträge.
+
 ### Sprache
 
 Unter Einstellungen: "Sprache der App" gilt nur für dieses Gerät, auch für die

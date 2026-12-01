@@ -13,10 +13,12 @@ namespace {
 
 // Port 9 ("discard"): der Router verwirft die Pakete, sie verlassen das Heimnetz nicht.
 constexpr uint16_t DISCARD_PORT = 9;
-constexpr size_t PACKET_SIZE = 1200;
-constexpr uint32_t PACKET_GAP_MS = 4;
+constexpr size_t PACKET_SIZE = 1400;
+// Moeglichst dicht senden: der Funk zieht den meisten Strom
+constexpr uint32_t PACKET_GAP_MS = 2;
 
 uint8_t packet[PACKET_SIZE];
+volatile uint32_t pulseCount = 0;
 
 void pulse() {
     WiFiUDP udp;
@@ -46,11 +48,16 @@ void task(void *) {
         // Am Akku des Boards gibt es nichts wach zu halten, der Puls kostet nur Strom.
         if (!power::onBattery()) {
             pulse();
+            pulseCount = pulseCount + 1;
         }
     }
 }
 
 }  // namespace
+
+uint32_t pulses() {
+    return pulseCount;
+}
 
 void begin() {
     if (!config::KEEPALIVE_ENABLED) {

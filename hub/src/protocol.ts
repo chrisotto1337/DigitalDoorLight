@@ -24,6 +24,9 @@ export type ClientNachricht =
   | ({ typ: "nacht_setzen" } & NachtEinstellung)
   | { typ: "sprache_setzen"; sprache: string }
   | { typ: "party_setzen"; an: boolean }
+  | { typ: "log"; jetzt_s: number; eintraege: LogVomDisplay[] }
+  | { typ: "log_abrufen" }
+  | { typ: "log_leeren" }
   | { typ: "push_anmelden"; abo: PushAbo }
   | { typ: "push_abmelden"; endpoint: string }
   | { typ: "push_test"; endpoint: string; verzoegerung_s: number };
@@ -37,6 +40,9 @@ const ERLAUBT: Record<ClientNachricht["typ"], Rolle> = {
   nacht_setzen: "app",
   sprache_setzen: "app",
   party_setzen: "app",
+  log: "display",
+  log_abrufen: "app",
+  log_leeren: "app",
   push_anmelden: "app",
   push_abmelden: "app",
   push_test: "app",
@@ -68,6 +74,8 @@ export type HubNachricht =
   | { typ: "sprache"; sprache: string }
   // Party-Modus: Display zeigt Party statt Status, keine Anfragen, keine Nachtruhe
   | { typ: "party"; an: boolean }
+  // Logbuch fuer die App: alle Eintraege (alle: true) oder nur neue
+  | { typ: "log"; alle: boolean; eintraege: LogEintrag[] }
   | { typ: "firmware"; version: string; md5: string }
   | { typ: "push_schluessel"; schluessel: string }
   | { typ: "push_status"; endpoint: string; aktiv: boolean }
@@ -78,7 +86,7 @@ export type Pruefung =
   | { ok: true; nachricht: ClientNachricht }
   | { ok: false; grund: string };
 
-const MAX_LAENGE = 2048;
+const MAX_LAENGE = 4096;
 const MAX_ID_LAENGE = 64;
 
 function istObjekt(wert: unknown): wert is Record<string, unknown> {
@@ -87,6 +95,28 @@ function istObjekt(wert: unknown): wert is Record<string, unknown> {
 
 function istId(wert: unknown): wert is string {
   return typeof wert === "string" && wert.length > 0 && wert.length <= MAX_ID_LAENGE;
+}
+
+export type LogStufe = "info" | "warnung" | "fehler";
+const LOG_STUFEN: readonly LogStufe[] = ["info", "warnung", "fehler"];
+export const MAX_LOG_TEXT = 200;
+const MAX_LOG_JE_NACHRICHT = 20;
+
+export interface LogVomDisplay {
+  uptime_s: number;
+  stufe: LogStufe;
+  text: string;
+}
+
+export interface LogEintrag {
+  zeit: number;
+  quelle: "display" | "hub";
+  stufe: LogStufe;
+  text: string;
+}
+
+function istSekunden(wert: unknown): wert is number {
+  return typeof wert === "number" && Number.isInteger(wert) && wert >= 0 && wert < 1e10;
 }
 
 // Sprachkuerzel nach ISO 639-1, etwa "de"
@@ -204,6 +234,31 @@ export function pruefeNachricht(
       }
       return { ok: true, nachricht: { typ, strom: daten.strom, akku_prozent: akku, firmware } };
     }
+    case "log": {
+      if (!istSekunden(daten.jetzt_s) || !Array.isArray(daten.eintraege)) {
+        return { ok: false, grund: "log braucht jetzt_s und eintraege" };
+      }
+      if (daten.eintraege.length === 0 || daten.eintraege.length > MAX_LOG_JE_NACHRICHT) {
+        return { ok: false, grund: `1 bis ${MAX_LOG_JE_NACHRICHT} eintraege` };
+      }
+      const eintraege: LogVomDisplay[] = [];
+      for (const e of daten.eintraege) {
+        if (
+          !istObjekt(e) ||
+          !istSekunden(e.uptime_s) ||
+          !LOG_STUFEN.includes(e.stufe as LogStufe) ||
+          typeof e.text !== "string" ||
+          e.text.length === 0
+        ) {
+          return { ok: false, grund: "eintrag braucht uptime_s, stufe und text" };
+        }
+        eintraege.push({ uptime_s: e.uptime_s, stufe: e.stufe as LogStufe, text: e.text.slice(0, MAX_LOG_TEXT) });
+      }
+      return { ok: true, nachricht: { typ, jetzt_s: daten.jetzt_s, eintraege } };
+    }
+    case "log_abrufen":
+    case "log_leeren":
+      return { ok: true, nachricht: { typ } };
     case "party_setzen": {
       if (typeof daten.an !== "boolean") {
         return { ok: false, grund: "an muss true oder false sein" };

@@ -86,7 +86,14 @@ constexpr uint32_t BATTERY_REPORT_MS = 60000;
 // Am eigenen Akku des Boards setzt der Puls von selbst aus.
 constexpr bool KEEPALIVE_ENABLED = true;
 // Schaltet die Powerbank trotzdem ab: Takt verkuerzen oder Puls verlaengern.
-constexpr uint32_t KEEPALIVE_INTERVAL_MS = 10000;
-constexpr uint32_t KEEPALIVE_PULSE_MS = 1000;
+// Viele Powerbanks pruefen den Strom ueber einige Sekunden gemittelt, deshalb
+// ein Puls von 2 s alle 7 s statt 1 s alle 10 s.
+constexpr uint32_t KEEPALIVE_INTERVAL_MS = 7000;
+constexpr uint32_t KEEPALIVE_PULSE_MS = 2000;
+
+// ---------- Logbuch ----------
+
+// So oft schreibt das Board einen Lagebericht ins Logbuch.
+constexpr uint32_t LOG_REPORT_INTERVAL_MS = 10UL * 60 * 1000;
 
 }  // namespace config

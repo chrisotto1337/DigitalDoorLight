@@ -3,6 +3,7 @@
 #include <Arduino.h>
 
 #include "config.h"
+#include "logbook.h"
 
 namespace power {
 
@@ -97,6 +98,8 @@ bool loop() {
             reported = current == Source::Battery ? percentFromMillivolts(mv) : -1;
             Serial.printf("[strom] jetzt %s, %u mV\n", current == Source::Usb ? "Netzteil" : "Akku",
                           mv);
+            logbook::add(logbook::Level::Warning, "Strom jetzt %s, %u mV",
+                         current == Source::Usb ? "Netzteil" : "Akku", mv);
             return true;
         }
         return false;

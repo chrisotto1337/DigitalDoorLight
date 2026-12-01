@@ -81,8 +81,16 @@ does not replace such a firmware by itself until a clean version is flashed by c
   stays dark. The first tap wakes it for 10 seconds, only the second one sends a
   request. It stays on during a request.
 - Against burn-in the content moves by 4 pixels every 2 minutes.
-- For running from a power bank, the board draws more current for 1 second every 10
+- For running from a power bank, the board draws more current for 2 seconds every 7
   seconds so the power bank does not switch off. Invisible, also at night.
+- Log: the board records restarts with their cause (power on, crash, brown-out,
+  watchdog), Wi-Fi and hub drop-outs, updates and every 10 minutes a short report
+  (uptime, Wi-Fi signal, free memory, pulses). The hub adds when the display connects
+  and disconnects. The app shows the last 300 entries in Settings, "Log". Without a
+  connection the board keeps up to 40 entries and sends them later.
+
+  Does the power bank switch off? Then the log shows a gap: "Display getrennt", later
+  "Start ... Grund: Strom eingeschaltet".
 - When the hub offers a new firmware, the display downloads it as soon as no request
   is running and restarts. During the day it shows "Update" with progress, at night it
   stays dark. If the new firmware cannot reach the hub within 5 minutes, the board
@@ -155,6 +163,9 @@ plural. `npm test` in the `hub` folder checks that nothing is missing.
   load. The serial monitor shows the measured voltage in lines starting with "[strom]".
   The curve is in `firmware/src/power.cpp`, the USB threshold `USB_DETECT_MV` in
   `config.h`.
+- **Board keeps restarting or going offline:** Check Settings, "Log" in the app. The
+  cause of each start is listed: "Strom eingeschaltet" means power was gone, for
+  example a power bank switching off. "Unterspannung" means the supply is too weak.
 - **Update does not arrive:** In the app, Settings, "Firmware" shows which version
   runs and which one the hub offers. The serial monitor shows lines starting with
   "[ota]".
@@ -175,6 +186,7 @@ firmware/
   src/ota.cpp           Update over Wi-Fi with fallback to the old firmware
   src/panel.cpp         Display on, off, brightness
   src/keepalive.cpp     Current pulse that keeps a power bank awake
+  src/logbook.cpp       Log entries, sent to the hub
   src/party.cpp         Party screen: dancers, disco ball, streamers, balloons, confetti
   src/power.cpp         Power supply: USB or battery, charge level
   src/texts.cpp         Display texts per language

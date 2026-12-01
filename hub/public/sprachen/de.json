@@ -112,5 +112,12 @@
   "party.titel": "Party-Modus",
   "party.info": "Das Display zeigt tanzende Figuren statt des Status. Jeder darf rein, auch nachts bleibt es an.",
   "party.laeuft": "Party läuft, Anfragen sind aus.",
-  "party.beenden": "Beenden"
+  "party.beenden": "Beenden",
+  "protokoll.titel": "Protokoll",
+  "protokoll.hinweis": "Meldungen von Display und Hub, die letzten 300.",
+  "protokoll.aktualisieren": "Aktualisieren",
+  "protokoll.leeren": "Leeren",
+  "protokoll.leer": "Noch keine Einträge.",
+  "protokoll.display": "Display",
+  "protokoll.hub": "Hub"
 }

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 // Haelt eine USB-Powerbank wach.
 //
 // Viele Powerbanks schalten ab, wenn das Geraet wenig Strom zieht. Das Board
@@ -9,5 +11,8 @@
 namespace keepalive {
 
 void begin();
+
+// Wie viele Pulse seit dem Start, fuer das Logbuch
+uint32_t pulses();
 
 }  // namespace keepalive

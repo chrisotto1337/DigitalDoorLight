@@ -674,6 +674,58 @@ async function main() {
     assert.equal((await appB.warte("sprache")).sprache, "en");
   });
 
+  // ---------- Logbuch ----------
+
+  await test("Logbuch: Display schreibt, App liest live und komplett", async () => {
+    appA.leeren();
+    appA.senden({ typ: "log_abrufen" });
+    const anfang = await appA.warte("log", 5000, (n) => n.alle === true);
+    assert.ok(anfang.eintraege.some((e) => e.quelle === "hub" && /Display verbunden/.test(e.text)), "Hub protokolliert die Verbindung");
+
+    appB.leeren();
+    const vorher = Date.now();
+    display.senden({
+      typ: "log",
+      jetzt_s: 1000,
+      eintraege: [
+        { uptime_s: 940, stufe: "warnung", text: "WLAN getrennt" },
+        { uptime_s: 1000, stufe: "info", text: "Hub wieder verbunden" },
+      ],
+    });
+    const live = await appB.warte("log", 5000, (n) => n.alle === false);
+    assert.equal(live.eintraege.length, 2);
+    assert.equal(live.eintraege[0].quelle, "display");
+    assert.equal(live.eintraege[0].stufe, "warnung");
+    const abstand = live.eintraege[1].zeit - live.eintraege[0].zeit;
+    assert.equal(abstand, 60_000, "Uptime wird in Uhrzeit umgerechnet");
+    assert.ok(live.eintraege[1].zeit >= vorher - 1000);
+
+    appA.leeren();
+    appA.senden({ typ: "log_abrufen" });
+    const alle = await appA.warte("log", 5000, (n) => n.alle === true);
+    assert.equal(alle.eintraege.at(-1).text, "Hub wieder verbunden");
+  });
+
+  await test("Logbuch: pruefen, kuerzen, leeren", async () => {
+    display.leeren();
+    display.senden({ typ: "log", jetzt_s: 5, eintraege: [] });
+    assert.match((await display.warte("fehler")).grund, /eintraege/);
+    display.senden({ typ: "log", jetzt_s: 5, eintraege: [{ uptime_s: 1, stufe: "laut", text: "x" }] });
+    assert.match((await display.warte("fehler")).grund, /stufe/);
+    appA.leeren();
+    appA.senden({ typ: "log", jetzt_s: 5, eintraege: [{ uptime_s: 1, stufe: "info", text: "x" }] });
+    assert.match((await appA.warte("fehler")).grund, /nicht erlaubt/);
+
+    display.senden({ typ: "log", jetzt_s: 5, eintraege: [{ uptime_s: 5, stufe: "info", text: "y".repeat(500) }] });
+    const lang = await appA.warte("log", 5000, (n) => n.alle === false);
+    assert.equal(lang.eintraege[0].text.length, 200);
+
+    appB.leeren();
+    appA.senden({ typ: "log_leeren" });
+    const leer = await appB.warte("log", 5000, (n) => n.alle === true);
+    assert.deepEqual(leer.eintraege, []);
+  });
+
   // ---------- Party ----------
 
   await test("Party: an, keine Anfragen, aus", async () => {

@@ -364,3 +364,28 @@ select.auswahl {
 }
 .partykarte p { margin: 0; flex: 1; font-size: 15px; font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
 .partykarte .knopf { flex: none; background: #fff; color: #111417; border-color: #fff; }
+
+.protokoll summary { font-weight: 600; cursor: pointer; min-height: 32px; }
+.protokoll[open] { display: flex; flex-direction: column; gap: 8px; }
+.protokoll-knoepfe { display: flex; gap: 8px; }
+.protokoll-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+  border: 2px solid var(--rand);
+  border-radius: 12px;
+}
+.protokoll-liste li {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--rand);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.protokoll-liste li:last-child { border-bottom: none; }
+.protokoll-kopf { display: flex; gap: 8px; color: var(--text-leise); font-size: 12px; font-variant-numeric: tabular-nums; }
+.protokoll-quelle { font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+.protokoll-liste li.warnung { border-left: 4px solid #f5b800; }
+.protokoll-liste li.fehler { border-left: 4px solid #e5372c; }
+.protokoll-liste li.leer { color: var(--text-leise); }

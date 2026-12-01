@@ -5,6 +5,7 @@
 #include <WiFi.h>
 
 #include "config.h"
+#include "logbook.h"
 
 // Wurzelzertifikate aus dem ESP-IDF (Mozilla-Liste), damit das Display prueft,
 // dass es wirklich mit Cloudflare spricht.
@@ -24,6 +25,10 @@ bool socketStarted = false;
 bool isConnected = false;
 uint32_t lastReceivedMs = 0;
 uint32_t lastPingMs = 0;
+// Fuers Logbuch: seit wann ohne Hub, und wie oft die Verbindung abriss
+uint32_t disconnectedSinceMs = 0;
+uint32_t hubDrops = 0;
+bool everConnected = false;
 
 void setConnected(bool value) {
     if (value == isConnected) {
@@ -31,6 +36,20 @@ void setConnected(bool value) {
     }
     isConnected = value;
     Serial.printf("[hub] %s\n", value ? "verbunden" : "getrennt");
+    if (value) {
+        if (everConnected) {
+            char gap[24];
+            logbook::formatDuration((millis() - disconnectedSinceMs) / 1000, gap, sizeof(gap));
+            logbook::add(logbook::Level::Info, "Hub wieder verbunden nach %s, Abbruch Nr. %lu", gap,
+                         static_cast<unsigned long>(hubDrops));
+        } else {
+            logbook::add(logbook::Level::Info, "Hub verbunden, WLAN %d dBm", WiFi.RSSI());
+        }
+        everConnected = true;
+    } else {
+        disconnectedSinceMs = millis();
+        hubDrops++;
+    }
     if (connectionHandler != nullptr) {
         connectionHandler(value);
     }
@@ -120,6 +139,7 @@ void loop() {
             socket.disconnect();
             socketStarted = false;
             Serial.println("[wlan] getrennt");
+            logbook::add(logbook::Level::Warning, "WLAN getrennt");
         }
         setConnected(false);
         return;
@@ -139,6 +159,7 @@ void loop() {
     const uint32_t now = millis();
     if (now - lastReceivedMs > config::LINK_TIMEOUT_MS) {
         Serial.println("[hub] keine Antwort mehr, baue Verbindung neu auf");
+        logbook::add(logbook::Level::Warning, "Hub antwortet nicht mehr, verbinde neu");
         socket.disconnect();
         setConnected(false);
         return;

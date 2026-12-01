@@ -112,5 +112,12 @@
   "party.titel": "Party mode",
   "party.info": "The display shows dancing figures instead of the status. Everyone may come in, it stays on at night too.",
   "party.laeuft": "Party is on, requests are off.",
-  "party.beenden": "End"
+  "party.beenden": "End",
+  "protokoll.titel": "Log",
+  "protokoll.hinweis": "Messages from display and hub, the last 300.",
+  "protokoll.aktualisieren": "Refresh",
+  "protokoll.leeren": "Clear",
+  "protokoll.leer": "No entries yet.",
+  "protokoll.display": "Display",
+  "protokoll.hub": "Hub"
 }

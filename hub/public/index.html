@@ -155,6 +155,15 @@
         <span data-t="einstellungen.firmware">Firmware</span>
         <span id="firmware-text" class="kleintext rechts">unbekannt</span>
       </div>
+      <details id="protokoll" class="protokoll">
+        <summary data-t="protokoll.titel">Protokoll</summary>
+        <p class="kleintext" data-t="protokoll.hinweis">Meldungen von Display und Hub, die letzten 300.</p>
+        <div class="protokoll-knoepfe">
+          <button id="protokoll-aktualisieren" type="button" class="knopf knopf-klein" data-t="protokoll.aktualisieren">Aktualisieren</button>
+          <button id="protokoll-leeren" type="button" class="knopf knopf-klein" data-t="protokoll.leeren">Leeren</button>
+        </div>
+        <ol id="protokoll-liste" class="protokoll-liste" aria-live="polite"></ol>
+      </details>
       <div class="einstellung">
         <span data-t="einstellungen.schluessel">App-Schlüssel</span>
         <button id="abmelden" type="button" class="knopf knopf-klein" data-t="einstellungen.aendern">Ändern</button>

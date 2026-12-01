@@ -10,6 +10,7 @@
 #include "config.h"
 #include "controller.h"
 #include "keepalive.h"
+#include "logbook.h"
 #include "ota.h"
 #include "panel.h"
 
@@ -34,6 +35,7 @@ void setup() {
     Serial.setTxTimeoutMs(0);
 
     pinMode(config::BUTTON_PIN, INPUT_PULLUP);
+    logbook::logBoot(ota::version());
     ota::begin();
 
     if (!panel::begin()) {
@@ -55,6 +57,8 @@ void loop() {
     pollButton();
     controller::loop();
     ota::loop();
+    logbook::loop();
+    logbook::flush();
     lv_timer_handler();
     delay(5);
 }

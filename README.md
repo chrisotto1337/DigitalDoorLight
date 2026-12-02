@@ -76,7 +76,10 @@ does not replace such a firmware by itself until a clean version is flashed by c
 - The answer shows as "Come in!" or "Not now", without an answer as "No answer".
   After 6 seconds or a tap the display returns to the status.
 - Without a connection the icon at the top right shows a crossed-out Wi-Fi symbol and
-  the field at the bottom says "Offline, please knock". It reconnects by itself.
+  the field at the bottom says "Offline, please knock". It reconnects by itself: without
+  Wi-Fi it logs on again every 20 seconds, after 3 minutes without the hub it rebuilds
+  Wi-Fi, and after 10 minutes it restarts. A watchdog restarts the board if the firmware
+  hangs for 90 seconds.
 - Quiet hours: during the time set in the app, 10 pm to 7 am by default, the display
   stays dark. The first tap wakes it for 10 seconds, only the second one sends a
   request. It stays on during a request.

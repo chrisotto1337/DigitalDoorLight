@@ -84,7 +84,10 @@ eine saubere Fassung per Kabel draufkommt.
 - Die Antwort erscheint als "Herein!" oder "Jetzt nicht", ohne Antwort als
   "Keine Antwort". Nach 6 Sekunden oder einem Tipp kehrt das Display zum Status zurück.
 - Ohne Verbindung zeigt das Symbol oben rechts ein durchgestrichenes WLAN, das Feld
-  unten sagt "Offline, bitte klopfen". Die Verbindung baut sich von selbst neu auf.
+  unten sagt "Offline, bitte klopfen". Die Verbindung baut sich von selbst neu auf: Ohne
+  WLAN meldet sich das Board alle 20 Sekunden neu an, nach 3 Minuten ohne Hub baut es
+  das WLAN neu auf, nach 10 Minuten startet es neu. Hängt die Firmware 90 Sekunden,
+  startet ein Watchdog das Board neu.
 - Nachtruhe: In der Zeit, die in der App eingestellt ist, standardmäßig 22 bis 7 Uhr,
   bleibt das Display dunkel. Der erste Tipp weckt es für 10 Sekunden, erst der zweite
   fragt an. Während einer Anfrage bleibt es an.

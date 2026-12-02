@@ -21,7 +21,14 @@ MessageHandler messageHandler = nullptr;
 ConnectionHandler connectionHandler = nullptr;
 
 String path;
+String ssid;
+String password;
 bool socketStarted = false;
+// Selbst wiederverbinden: seit wann ohne Hub, letzter eigener WLAN-Versuch
+uint32_t hubLostSinceMs = 0;
+uint32_t lastWifiAttemptMs = 0;
+uint32_t wifiAttempts = 0;
+bool wifiResetDone = false;
 bool isConnected = false;
 uint32_t lastReceivedMs = 0;
 uint32_t lastPingMs = 0;
@@ -48,6 +55,8 @@ void setConnected(bool value) {
         everConnected = true;
     } else {
         disconnectedSinceMs = millis();
+        hubLostSinceMs = millis();
+        wifiResetDone = false;
         hubDrops++;
     }
     if (connectionHandler != nullptr) {
@@ -125,14 +134,63 @@ void begin(const credentials::Values &access, MessageHandler onMessage,
     // Am USB-Netzteil kein Stromsparen: Statuswechsel kommen sofort an.
     WiFi.setSleep(false);
     WiFi.setAutoReconnect(true);
-    WiFi.begin(access.wifiSsid.c_str(), access.wifiPassword.c_str());
+    ssid = access.wifiSsid;
+    password = access.wifiPassword;
+    WiFi.begin(ssid.c_str(), password.c_str());
+    lastWifiAttemptMs = millis();
+    hubLostSinceMs = millis();
     Serial.printf("[wlan] verbinde mit %s\n", access.wifiSsid.c_str());
+}
+
+// Wenn das eingebaute Wiederverbinden nicht reicht: selbst nachhelfen, zuletzt neu starten.
+static void recover() {
+    if (isConnected) {
+        wifiAttempts = 0;
+        return;
+    }
+    const uint32_t now = millis();
+    const uint32_t offline = now - hubLostSinceMs;
+
+    if (offline >= config::RESTART_AFTER_MS) {
+        char duration[24];
+        logbook::formatDuration(offline / 1000, duration, sizeof(duration));
+        logbook::noteRestart("Neustart, weil der Hub %s nicht erreichbar war", duration);
+        Serial.println("[hub] zu lange ohne Verbindung, starte neu");
+        delay(200);
+        ESP.restart();
+    }
+
+    const bool wifiUp = WiFi.status() == WL_CONNECTED;
+    if (wifiUp && (offline < config::WIFI_RESET_AFTER_MS || wifiResetDone)) {
+        return;
+    }
+    if (now - lastWifiAttemptMs < config::WIFI_RETRY_MS) {
+        return;
+    }
+    lastWifiAttemptMs = now;
+    wifiAttempts++;
+    if (wifiUp) {
+        // WLAN steht, aber der Hub kommt nicht durch: einmal ganz neu aufbauen
+        wifiResetDone = true;
+        logbook::add(logbook::Level::Warning, "Hub seit 3 min nicht erreichbar, baue WLAN neu auf");
+    } else if (wifiAttempts == 1 || wifiAttempts % 10 == 0) {
+        logbook::add(logbook::Level::Warning, "WLAN weg, neuer Anmeldeversuch Nr. %lu",
+                     static_cast<unsigned long>(wifiAttempts));
+    }
+    Serial.printf("[wlan] melde neu an, Versuch %lu\n", static_cast<unsigned long>(wifiAttempts));
+    if (socketStarted) {
+        socket.disconnect();
+        socketStarted = false;
+    }
+    WiFi.disconnect(false, false);
+    WiFi.begin(ssid.c_str(), password.c_str());
 }
 
 void loop() {
     if (path.length() == 0) {
         return;  // keine Zugangsdaten
     }
+    recover();
     if (WiFi.status() != WL_CONNECTED) {
         if (socketStarted) {
             // Ohne WLAN die Verbindung sauber beenden, sie startet danach neu.

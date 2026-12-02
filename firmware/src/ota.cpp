@@ -4,6 +4,7 @@
 #include <NetworkClientSecure.h>
 #include <Preferences.h>
 #include <esp_ota_ops.h>
+#include <esp_task_wdt.h>
 
 #include "config.h"
 #include "logbook.h"
@@ -152,6 +153,7 @@ void run(const String &deviceKey, ProgressHandler onProgress) {
     updater.setMD5sum(offeredMd5);
     if (onProgress != nullptr) {
         updater.onProgress([onProgress](int done, int total) {
+            esp_task_wdt_reset();
             onProgress(static_cast<uint32_t>(done), static_cast<uint32_t>(total));
         });
     }

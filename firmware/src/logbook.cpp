@@ -129,12 +129,31 @@ void flush() {
     }
 }
 
+void noteRestart(const char *format, ...) {
+    char text[TEXT_LENGTH];
+    va_list args;
+    va_start(args, format);
+    vsnprintf(text, sizeof(text), format, args);
+    va_end(args);
+    Preferences prefs;
+    prefs.begin("logbuch", false);
+    prefs.putString("neustart", text);
+    prefs.end();
+}
+
 void logBoot(const char *firmwareVersion) {
     Preferences prefs;
     prefs.begin("logbuch", false);
     const uint32_t boots = prefs.getULong("starts", 0) + 1;
     prefs.putULong("starts", boots);
+    const String planned = prefs.getString("neustart", "");
+    if (planned.length() > 0) {
+        prefs.remove("neustart");
+    }
     prefs.end();
+    if (planned.length() > 0) {
+        add(Level::Warning, "%s", planned.c_str());
+    }
 
     const esp_reset_reason_t reason = esp_reset_reason();
     const Level level = reason == ESP_RST_PANIC || reason == ESP_RST_BROWNOUT ||

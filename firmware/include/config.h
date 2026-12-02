@@ -41,6 +41,18 @@ constexpr uint32_t REQUEST_ACK_TIMEOUT_MS = 5000;
 // Wie lange "Herein!", "Jetzt nicht" oder "Keine Antwort" stehen bleiben.
 constexpr uint32_t ANSWER_SHOW_MS = 6000;
 
+// ---------- Wiederverbinden ----------
+
+// Ohne WLAN in diesem Takt selbst neu anmelden. Das eingebaute automatische
+// Wiederverbinden gibt auf, wenn der Router eine Weile weg war.
+constexpr uint32_t WIFI_RETRY_MS = 20000;
+// Ohne Hub so lange: WLAN ganz neu aufbauen
+constexpr uint32_t WIFI_RESET_AFTER_MS = 3UL * 60 * 1000;
+// Ohne Hub so lange: Board neu starten, als letzter Ausweg
+constexpr uint32_t RESTART_AFTER_MS = 10UL * 60 * 1000;
+// Haengt loop() laenger, startet der Watchdog das Board neu
+constexpr uint32_t LOOP_WATCHDOG_MS = 90000;
+
 // ---------- Dauerbetrieb ----------
 
 // Nachtruhe: So lange bleibt das Display nach einem Tipp hell. Die Zeiten

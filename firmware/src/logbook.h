@@ -20,6 +20,10 @@ void flush();
 // Beim Start: Grund des letzten Neustarts und Zaehler, schreibt den ersten Eintrag.
 void logBoot(const char *firmwareVersion);
 
+// Vor einem gewollten Neustart: Grund im Flash merken, der naechste Start
+// schreibt ihn ins Logbuch.
+void noteRestart(const char *format, ...) __attribute__((format(printf, 1, 2)));
+
 // Alle 10 Minuten ein Lagebericht. Aus loop() aufrufen.
 void loop();
 

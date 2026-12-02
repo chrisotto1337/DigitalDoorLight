@@ -6,6 +6,7 @@
 
 #include <Arduino.h>
 #include <LV_Helper.h>
+#include <esp_task_wdt.h>
 
 #include "config.h"
 #include "controller.h"
@@ -45,6 +46,12 @@ void setup() {
         }
     }
 
+    // Watchdog fuer loop(): haengt sie laenger, startet das Board neu. Grosszuegig,
+    // weil der Aufbau einer TLS-Verbindung einige Sekunden blockieren kann.
+    const esp_task_wdt_config_t watchdog = {config::LOOP_WATCHDOG_MS, 1 << 0, true};
+    esp_task_wdt_reconfigure(&watchdog);
+    esp_task_wdt_add(nullptr);
+
     beginLvglHelper(panel::device());
     controller::begin();
     keepalive::begin();
@@ -54,6 +61,7 @@ void setup() {
 }
 
 void loop() {
+    esp_task_wdt_reset();
     pollButton();
     controller::loop();
     ota::loop();
